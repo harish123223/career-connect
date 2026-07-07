@@ -3,8 +3,10 @@
 
 import axios from 'axios';
 
-// Base API URL - proxied via Vite in development
-const API_BASE = '/api';
+// Base API URL
+// In development: Vite proxy forwards /api → http://localhost:5000/api
+// In production:  VITE_API_URL must be set to your backend URL e.g. https://career-connect.onrender.com/api
+const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
 const api = axios.create({
   baseURL: API_BASE,

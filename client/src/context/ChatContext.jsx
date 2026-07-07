@@ -6,7 +6,7 @@ import { chatAPI } from '../services/api';
 
 const ChatContext = createContext(null);
 
-const SOCKET_URL = 'http://localhost:5000';
+const SOCKET_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:5000';
 
 export const ChatProvider = ({ children }) => {
   const { isAuthenticated, token, user } = useAuth();

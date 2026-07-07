@@ -15,7 +15,7 @@ import styles from './ChatWidget.module.css';
 function getImageUrl(src) {
   if (!src) return null;
   if (src.startsWith('http')) return src;
-  return 'http://localhost:5000' + src;
+  return (import.meta.env.VITE_SERVER_URL || 'http://localhost:5000') + src;
 }
 
 // Helper: format a date into "HH:MM" time string
