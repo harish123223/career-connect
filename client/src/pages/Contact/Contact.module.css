@@ -1,0 +1,36 @@
+/* Contact.module.css */
+.page { padding: 60px 0; background: var(--gray-50); }
+.hero { text-align: center; margin-bottom: 52px; }
+.hero h1 { font-size: 36px; margin-bottom: 12px; }
+.hero p { font-size: 16px; color: var(--gray-500); }
+.layout { display: grid; grid-template-columns: 340px 1fr; gap: 40px; align-items: start; }
+.info { background: linear-gradient(135deg, #1e3a8a, #2563eb); border-radius: var(--radius-lg); padding: 40px; color: white; }
+.info h2 { font-size: 22px; color: white; margin-bottom: 10px; }
+.info > p { font-size: 14px; color: rgba(255,255,255,0.75); margin-bottom: 32px; }
+.contacts { display: flex; flex-direction: column; gap: 20px; }
+.contactItem { display: flex; align-items: flex-start; gap: 14px; }
+.contactIcon { width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0; }
+.contactItem strong { display:block;font-size:12px;color:rgba(255,255,255,0.6);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:2px; }
+.contactItem p { font-size:14px;color:white; }
+
+.form { background: var(--white); border-radius: var(--radius-lg); padding: 40px; border: 1px solid var(--gray-100); }
+.inputError { border-color: var(--danger) !important; }
+.note { font-size: 12px; color: var(--gray-400); margin-top: 10px; }
+.spinner {
+  display: inline-block; width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.3); border-top-color: white;
+  border-radius: 50%; animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.successCard {
+  background: var(--white); border-radius: var(--radius-lg);
+  border: 1px solid var(--gray-100); padding: 48px 40px;
+  text-align: center; display: flex; flex-direction: column;
+  align-items: center; gap: 16px;
+}
+.successIcon { color: var(--success); }
+.successCard h2 { font-size: 24px; color: var(--gray-900); }
+.successCard p { font-size: 14px; color: var(--gray-500); line-height: 1.7; max-width: 320px; }
+
+@media(max-width:768px) { .layout { grid-template-columns:1fr; } }

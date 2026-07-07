@@ -1,0 +1,125 @@
+/* Applicants.module.css */
+.page { background: var(--gray-50); }
+.loading { display: flex; justify-content: center; padding: 80px; }
+
+.backBtn {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: var(--gray-500); font-size: 14px; font-weight: 500;
+  margin-bottom: 20px; background: none; border: none; cursor: pointer;
+  transition: var(--transition); padding: 0;
+}
+.backBtn:hover { color: var(--primary); }
+
+.pageHeader {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 20px; flex-wrap: wrap; gap: 12px;
+}
+.pageHeader h1 { font-size: 24px; }
+.pageHeader p { font-size: 14px; color: var(--gray-500); margin-top: 4px; }
+.headerStats { display: flex; gap: 8px; }
+
+.filterRow {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px;
+}
+.filterBtn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 14px; border: 1.5px solid var(--gray-200);
+  border-radius: 20px; background: var(--white);
+  font-size: 12px; font-weight: 600; color: var(--gray-600);
+  cursor: pointer; transition: var(--transition);
+}
+.filterBtn:hover { border-color: var(--primary); color: var(--primary); }
+.filterBtnActive { background: var(--primary); color: white; border-color: var(--primary); }
+.filterCount {
+  background: rgba(0,0,0,0.08); border-radius: 10px;
+  padding: 1px 6px; font-size: 11px;
+}
+.filterBtnActive .filterCount { background: rgba(255,255,255,0.25); }
+
+.list { display: flex; flex-direction: column; gap: 12px; }
+
+.card {
+  background: var(--white); border-radius: var(--radius);
+  border: 1px solid var(--gray-100); overflow: hidden;
+  transition: var(--transition);
+}
+.card:hover { box-shadow: var(--shadow); }
+
+.cardMain {
+  display: flex; align-items: flex-start; gap: 14px;
+  padding: 20px;
+}
+
+.avatar {
+  width: 46px; height: 46px; border-radius: 50%;
+  background: var(--primary-light); color: var(--primary);
+  font-weight: 800; font-size: 18px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; overflow: hidden;
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.info { flex: 1; min-width: 0; }
+.info h3 { font-size: 15px; font-weight: 700; color: var(--gray-900); margin-bottom: 4px; }
+.metaRow {
+  display: flex; flex-wrap: wrap; gap: 12px;
+  font-size: 12px; color: var(--gray-500); margin-bottom: 8px;
+}
+.metaRow span { display: flex; align-items: center; gap: 4px; }
+.skillsRow { display: flex; flex-wrap: wrap; gap: 6px; }
+.skill {
+  padding: 2px 8px; background: var(--gray-100);
+  border-radius: 10px; font-size: 11px; color: var(--gray-600); font-weight: 500;
+}
+
+.actions {
+  display: flex; flex-direction: column; align-items: flex-end;
+  gap: 8px; flex-shrink: 0;
+}
+.statusSelect {
+  padding: 6px 10px; border: 1.5px solid var(--gray-200);
+  border-radius: var(--radius-sm); font-size: 13px;
+  color: var(--gray-700); background: var(--white); cursor: pointer;
+  outline: none; min-width: 130px;
+}
+.statusSelect:focus { border-color: var(--primary); }
+
+/* Expanded */
+.expanded {
+  border-top: 1px solid var(--gray-100);
+  padding: 20px 24px;
+  background: var(--gray-50);
+  display: flex; flex-direction: column; gap: 16px;
+  animation: fadeIn 0.2s ease;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.coverLetter, .bioSection, .expSection { }
+.coverLetter h4, .bioSection h4, .expSection h4 {
+  font-size: 13px; font-weight: 700; color: var(--gray-700);
+  margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.coverLetter p, .bioSection p {
+  font-size: 13px; color: var(--gray-600); line-height: 1.7;
+}
+
+.expItem {
+  padding: 10px; background: var(--white); border-radius: var(--radius-sm);
+  border: 1px solid var(--gray-200); margin-bottom: 8px;
+}
+.expItem strong { display: block; font-size: 13px; color: var(--gray-800); }
+.expItem span { font-size: 12px; color: var(--gray-500); }
+.expItem p { font-size: 12px; color: var(--gray-600); margin-top: 4px; line-height: 1.5; }
+
+.quickStatus {
+  display: flex; align-items: center; gap: 8px;
+  flex-wrap: wrap;
+  padding: 12px; background: var(--white);
+  border-radius: var(--radius-sm); border: 1px solid var(--gray-200);
+}
+.quickStatus span { font-size: 13px; color: var(--gray-500); font-weight: 600; }
+
+@media (max-width: 768px) {
+  .cardMain { flex-direction: column; }
+  .actions { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+}

@@ -1,0 +1,24 @@
+/* Privacy.module.css */
+.page { padding: 60px 0; background: var(--gray-50); }
+.hero { margin-bottom: 32px; }
+.hero h1 { font-size: 34px; margin-bottom: 8px; }
+.hero p { font-size: 13px; color: var(--gray-400); }
+.intro {
+  background: var(--primary-light); color: var(--primary);
+  border-left: 4px solid var(--primary);
+  padding: 16px 20px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: 14px; line-height: 1.7; margin-bottom: 32px;
+}
+.sections { display: flex; flex-direction: column; gap: 0; }
+.section {
+  padding: 24px 0;
+  border-bottom: 1px solid var(--gray-100);
+}
+.section:last-child { border-bottom: none; }
+.section h2 { font-size: 16px; color: var(--gray-900); margin-bottom: 10px; }
+.section p { font-size: 14px; color: var(--gray-600); line-height: 1.8; }
+[data-theme="dark"] .page { background: #0d1117; }
+[data-theme="dark"] .intro { background: #172554; color: #93c5fd; border-color: #3b82f6; }
+[data-theme="dark"] .section { border-color: #1f2937; }
+[data-theme="dark"] .section h2 { color: #f3f4f6; }
+[data-theme="dark"] .section p { color: #9ca3af; }

@@ -1,0 +1,110 @@
+/* Login.module.css */
+.page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 50%, #eef2ff 100%);
+  padding: 24px 16px;
+}
+
+.card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  padding: 40px;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--gray-100);
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+.logoWrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--gray-900);
+  font-family: 'Poppins', sans-serif;
+  margin-bottom: 28px;
+}
+.logoWrap strong { color: var(--primary); }
+.logoIcon { color: var(--primary); font-size: 24px; }
+
+.title {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--gray-900);
+  margin-bottom: 6px;
+}
+
+.subtitle { font-size: 14px; color: var(--gray-500); margin-bottom: 24px; }
+
+.demoRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px;
+  background: var(--gray-50);
+  border-radius: var(--radius-sm);
+  margin-bottom: 24px;
+  font-size: 12px;
+  color: var(--gray-500);
+  font-weight: 600;
+}
+
+.form { display: flex; flex-direction: column; gap: 2px; }
+
+/* Input with icon */
+.inputWrap { position: relative; }
+.inputIcon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--gray-400);
+  font-size: 15px;
+  pointer-events: none;
+}
+.inputWithIcon { padding-left: 40px !important; }
+.inputWithIconRight { padding-right: 40px !important; }
+.inputError { border-color: var(--danger) !important; }
+
+.eyeBtn {
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--gray-400);
+  cursor: pointer;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+}
+.eyeBtn:hover { color: var(--gray-700); }
+
+.btnSpinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.switchText {
+  text-align: center;
+  font-size: 14px;
+  color: var(--gray-500);
+  margin-top: 20px;
+}
+.switchText a { color: var(--primary); font-weight: 600; }
+.switchText a:hover { text-decoration: underline; }

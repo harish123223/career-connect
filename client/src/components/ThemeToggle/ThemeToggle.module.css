@@ -1,0 +1,53 @@
+/* ThemeToggle.module.css */
+.wrap { position: relative; }
+
+.btn {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--gray-100);
+  border: 1.5px solid var(--gray-200);
+  border-radius: 8px;
+  padding: 7px 11px;
+  font-size: 13px; font-weight: 600;
+  color: var(--gray-600); cursor: pointer;
+  transition: var(--transition);
+}
+.btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+
+.label { display: inline; }
+
+.chevron { transition: transform 0.2s ease; }
+.chevronOpen { transform: rotate(180deg); }
+
+.dropdown {
+  position: absolute;
+  right: 0; top: calc(100% + 8px);
+  background: var(--white);
+  border: 1.5px solid var(--gray-200);
+  border-radius: 10px;
+  padding: 4px;
+  min-width: 130px;
+  box-shadow: var(--shadow-lg);
+  z-index: 200;
+  animation: pop 0.15s ease;
+}
+
+.option {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; padding: 9px 12px;
+  border: none; background: none;
+  font-size: 13px; font-weight: 500;
+  color: var(--gray-600); cursor: pointer;
+  border-radius: 7px; text-align: left;
+  transition: var(--transition);
+}
+.option:hover { background: var(--gray-100); color: var(--gray-900); }
+.optionActive { color: var(--primary); font-weight: 700; }
+.optionIcon { display: flex; align-items: center; color: inherit; }
+.check { margin-left: auto; color: var(--primary); font-size: 12px; }
+
+@keyframes pop {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 500px) { .label { display: none; } }

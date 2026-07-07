@@ -1,0 +1,39 @@
+/* PostJob.module.css */
+.page { background: var(--gray-50); }
+.pageHeader { margin-bottom: 28px; }
+.pageHeader h1 { font-size: 26px; margin-bottom: 4px; }
+.pageHeader p { font-size: 14px; color: var(--gray-500); }
+
+.form { display: flex; flex-direction: column; gap: 20px; }
+
+.section {
+  background: var(--white); border-radius: var(--radius);
+  border: 1px solid var(--gray-100); padding: 28px;
+}
+.sectionTitle {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 16px; font-weight: 700; color: var(--gray-800);
+  margin-bottom: 20px; padding-bottom: 12px;
+  border-bottom: 1px solid var(--gray-100);
+}
+
+.skillRow { display: flex; gap: 8px; margin-bottom: 12px; }
+.skillTags { display: flex; flex-wrap: wrap; gap: 8px; }
+.skillTag {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 12px; background: var(--primary-light);
+  color: var(--primary); border-radius: 20px;
+  font-size: 13px; font-weight: 600;
+}
+.skillTag button {
+  background: none; border: none; color: var(--primary);
+  cursor: pointer; display: flex; align-items: center; padding: 0;
+}
+.skillTag button:hover { color: var(--danger); }
+
+.formActions {
+  display: flex; justify-content: flex-end; gap: 12px;
+  padding-top: 8px;
+}
+
+.inputError { border-color: var(--danger) !important; }
