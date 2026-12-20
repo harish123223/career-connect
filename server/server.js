@@ -24,16 +24,23 @@ const io = new Server(httpServer, {
 // Initialise Socket.io chat handlers
 initSocket(io);
 
-// Connect to MongoDB then start server
-connectDB().then(() => {
-  httpServer.listen(PORT, () => {
-    console.log(`🚀 Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
-    console.log(`📡 API available at http://localhost:${PORT}/api`);
-    console.log(`💬 Socket.io ready`);
-  });
-}).catch((err) => {
-  console.error('Failed to connect to database:', err);
-  process.exit(1);
+// Mongoose reconnects after a lost connection. Initial failures need
+// a separate retry, for example when an Atlas cluster is resuming.
+async function startDatabase(delay = 5000) {
+  try {
+    await connectDB();
+  } catch (error) {
+    const reason = error.code || error.cause?.code || error.name;
+    console.error('Database startup failed (%s). Retrying in %d seconds.', reason, delay/1000);
+    setTimeout(() => startDatabase(Math.min(delay * 2, 60000)), delay);
+  }
+}
+if (!(process.env.MONGO_URI || process.env.MONGODB_URI) || !process.env.JWT_SECRET) {
+  throw new Error('Set MONGO_URI and JWT_SECRET before starting the API.');
+}
+httpServer.listen(PORT, '0.0.0.0', () => {
+  console.log('CareerConnect HTTP and Socket.IO listening on port %s', PORT);
+  startDatabase();
 });
 
 process.on('unhandledRejection', (err) => {

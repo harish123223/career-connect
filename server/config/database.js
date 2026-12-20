@@ -1,19 +1,9 @@
-// config/database.js
-// Handles MongoDB connection using Mongoose
-
 const mongoose = require('mongoose');
 
-const connectDB = async () => {
-  try {
-    const conn = await mongoose.connect(process.env.MONGO_URI, {
-      serverSelectionTimeoutMS: 15000,
-    });
-
-    console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
-  } catch (error) {
-    console.error(`❌ MongoDB Connection Error: ${error.message}`);
-    process.exit(1); // Exit process with failure
-  }
-};
-
+async function connectDB() {
+  const uri=(process.env.MONGO_URI || process.env.MONGODB_URI || '').trim();
+  if (!uri) throw new Error('Missing MONGO_URI');
+  await mongoose.connect(uri,{serverSelectionTimeoutMS:15000});
+  console.log('MongoDB connected');
+}
 module.exports = connectDB;

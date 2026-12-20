@@ -16,6 +16,20 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 
+// Keep the process reachable during a database outage. Readiness is
+// reported separately so no client mistakes a retry for a successful write.
+const mongoose = require('mongoose');
+app.get('/', (_req,res) => res.json({service:'CareerConnect',health:'/api/health'}));
+app.use('/api', (_req,res,next) => {
+  if (mongoose.connection.readyState === 1) return next();
+  res.set('Retry-After','15').status(503).json({
+    success:false,message:'Database unavailable. Please retry shortly or open the demo.'
+  });
+});
+app.get('/api/health', (_req,res) => {
+  res.json({success:true,message:'CareerConnect API is running',timestamp:new Date().toISOString()});
+});
+
 // ─── Body Parsers ──────────────────────────────────────────────────────────
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
@@ -37,15 +51,6 @@ app.use('/api/applications', require('./routes/applicationRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
 app.use('/api/contact', require('./routes/contactRoutes'));
 app.use('/api/chat',   require('./routes/chatRoutes'));
-
-// ─── Health Check ──────────────────────────────────────────────────────────
-app.get('/api/health', (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: 'CareerConnect API is running',
-    timestamp: new Date().toISOString(),
-  });
-});
 
 // ─── 404 Handler ───────────────────────────────────────────────────────────
 app.use((req, res) => {
