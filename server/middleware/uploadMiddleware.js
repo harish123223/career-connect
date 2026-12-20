@@ -3,11 +3,11 @@
 //   - multer reads the uploaded file into memory (as a buffer)
 //   - We then upload that buffer directly to Cloudinary using upload_stream
 //   - This avoids ANY third-party adapter package and all peer dependency issues
-//   - Resumes (PDF/DOC) still go to local disk as before
+//   - Resumes (PDF/DOC) are persisted to MongoDB by the controllers
 
 const multer  = require('multer');
 const path    = require('path');
-const fs      = require('fs');
+
 const cloudinary = require('cloudinary').v2;
 
 // Configure Cloudinary from .env
@@ -19,19 +19,6 @@ cloudinary.config({
 
 // ── multer: memory storage (file goes into req.file.buffer) ───────────────
 const memoryStorage = multer.memoryStorage();
-
-// ── multer: disk storage for resumes ──────────────────────────────────────
-const resumeDir = path.join(__dirname, '..', 'uploads', 'resumes');
-if (!fs.existsSync(resumeDir)) fs.mkdirSync(resumeDir, { recursive: true });
-
-const diskStorage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, resumeDir),
-  filename:    (req, file, cb) => {
-    const userId = req.user ? req.user._id : 'unknown';
-    const ext    = path.extname(file.originalname);
-    cb(null, `resume_${userId}_${Date.now()}${ext}`);
-  },
-});
 
 // ── File type filters ──────────────────────────────────────────────────────
 const imageFilter = (req, file, cb) => {
@@ -94,10 +81,10 @@ const uploadProfileImage = (req, res, next) => {
   });
 };
 
-// ── Middleware: upload resume to disk ──────────────────────────────────────
+// ── Middleware: upload resume to memory ──────────────────────────────────────
 const uploadResume = (req, res, next) => {
   const multerSingle = multer({
-    storage: diskStorage,
+    storage: memoryStorage,
     fileFilter: resumeFilter,
     limits: { fileSize: MAX_SIZE },
   }).single('resume');
@@ -110,7 +97,7 @@ const uploadResume = (req, res, next) => {
 
 // ── Middleware: handle BOTH fields in profile update ──────────────────────
 // profileImage → Cloudinary (memory → upload_stream)
-// resume       → local disk
+// resume       → MongoDB
 const uploadMultiple = (req, res, next) => {
   // Step 1: use memory storage for both fields first
   const multerFields = multer({
@@ -133,13 +120,17 @@ const uploadMultiple = (req, res, next) => {
         if (!allowedImgExts.includes(ext)) {
           return res.status(400).json({ success: false, message: 'Profile image must be JPG, JPEG, PNG, GIF, or WEBP.' });
         }
-        const url = await uploadBufferToCloudinary(imgFile.buffer, 'careerconnect/profiles');
+        const configured=process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET;
+        if(!configured && imgFile.size>512*1024)return res.status(400).json({message:'Choose an image under 512 KB.'});
+        const format=ext==='.jpg'?'jpeg':ext.slice(1);
+        const url = configured ? await uploadBufferToCloudinary(imgFile.buffer, 'careerconnect/profiles')
+          : 'data:image/'+format+';base64,'+imgFile.buffer.toString('base64');
         // Replace the file entry with a simple object the controller can read
         req.files.profileImage[0].cloudinaryUrl = url;
         req.files.profileImage[0].path = url; // controller uses .path
       }
 
-      // Step 3: if resume exists, save buffer to disk manually
+      // Step 3: validate the resume before persisting it
       if (req.files?.resume?.[0]) {
         const resumeFile = req.files.resume[0];
         const ext = path.extname(resumeFile.originalname).toLowerCase();
@@ -147,11 +138,6 @@ const uploadMultiple = (req, res, next) => {
         if (!allowedResumeExts.includes(ext)) {
           return res.status(400).json({ success: false, message: 'Resume must be PDF, DOC, or DOCX.' });
         }
-        const userId   = req.user ? req.user._id : 'unknown';
-        const filename = `resume_${userId}_${Date.now()}${ext}`;
-        const filepath = path.join(resumeDir, filename);
-        fs.writeFileSync(filepath, resumeFile.buffer);
-        req.files.resume[0].filename = filename; // controller uses .filename
       }
 
       next();

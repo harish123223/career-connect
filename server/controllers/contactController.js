@@ -21,15 +21,11 @@ const sendContactMessage = async (req, res) => {
     // Check email is configured
     if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
       console.warn('⚠️  Email not configured. Set EMAIL_USER and EMAIL_PASS in server/.env');
-      // Return success anyway so the UI doesn't break during development
-      return res.status(200).json({
-        success: true,
-        message: 'Message received. (Email delivery requires EMAIL_USER and EMAIL_PASS in server/.env)',
-      });
+      return res.status(503).json({success:false,message:'Email delivery is unavailable. Your message was not sent.'});
     }
 
     const transporter = nodemailer.createTransport({
-      service: 'gmail',
+      service: 'gmail', connectionTimeout: 12000, socketTimeout: 20000,
       auth: {
         user: process.env.EMAIL_USER,
         pass: process.env.EMAIL_PASS,

@@ -15,10 +15,11 @@ const firebaseConfig = {
 };
 
 // Initialise Firebase app (safe to call multiple times — Firebase deduplicates)
-const app = initializeApp(firebaseConfig);
+import {googleEnabled} from './network';
+const app = googleEnabled ? initializeApp(firebaseConfig) : null;
 
 // Auth instance
-export const auth = getAuth(app);
+export const auth = app ? getAuth(app) : null;
 
 // Google provider with extra scopes
 export const googleProvider = new GoogleAuthProvider();
@@ -42,7 +43,7 @@ export const signInWithGoogle = async () => {
  * Our JWT is also cleared in AuthContext.
  */
 export const firebaseSignOut = async () => {
-  await signOut(auth);
+  if (auth) await signOut(auth);
 };
 
 export default app;

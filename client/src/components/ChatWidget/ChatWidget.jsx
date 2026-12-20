@@ -1,3 +1,4 @@
+import {resolveImageUrl} from '../../utils/imageUrl';
 // ChatWidget.jsx
 // This is the floating chat box that appears on every page.
 // It has two views:
@@ -15,7 +16,7 @@ import styles from './ChatWidget.module.css';
 function getImageUrl(src) {
   if (!src) return null;
   if (src.startsWith('http')) return src;
-  return (import.meta.env.VITE_SERVER_URL || 'http://localhost:5000') + src;
+  return resolveImageUrl(src);
 }
 
 // Helper: format a date into "HH:MM" time string
@@ -136,7 +137,7 @@ function Conversation({ contact, onBack }) {
       })
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, [contact._id]);
+  }, [contact._id,setMessages,markRead]);
 
   // Scroll to bottom whenever messages change
   useEffect(() => {

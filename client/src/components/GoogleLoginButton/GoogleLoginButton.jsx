@@ -15,6 +15,7 @@ const isConfigured = !!(
 const GoogleLoginButton = ({ onSuccess, role = 'jobseeker' }) => {
   const [loading, setLoading] = useState(false);
 
+  if (!isConfigured || !import.meta.env.VITE_FIREBASE_AUTH_DOMAIN) return null;
   const handleGoogleClick = async () => {
     if (!isConfigured) {
       toast.error('Firebase is not configured. Add VITE_FIREBASE_* keys to client/.env');

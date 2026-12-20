@@ -2,14 +2,15 @@
 // Global authentication state using React Context API
 
 import { createContext, useContext, useReducer, useEffect, useCallback } from 'react';
+import {demoRole,demoUser,switchDemo} from '../services/demo';
 import { authAPI } from '../services/api';
 
 // ─── Initial State ─────────────────────────────────────────────────────────
 const initialState = {
-  user: null,
+  user: demoUser?.isActive ? demoUser : null,
   token: null,
-  isAuthenticated: false,
-  isLoading: true, // True while checking stored token
+  isAuthenticated: !!demoUser?.isActive,
+  isLoading: !demoRole, // True while checking stored token
 };
 
 // ─── Reducer ───────────────────────────────────────────────────────────────
@@ -56,9 +57,7 @@ export const AuthProvider = ({ children }) => {
             payload: { user: data.user, token },
           });
         } catch {
-          // Token invalid — clear storage
-          localStorage.removeItem('cc_token');
-          localStorage.removeItem('cc_user');
+          // The API interceptor clears expired sessions on 401.
           dispatch({ type: 'STOP_LOADING' });
         }
       } else {
@@ -66,7 +65,7 @@ export const AuthProvider = ({ children }) => {
       }
     };
 
-    initAuth();
+    if (!demoRole) initAuth();
   }, []);
 
   // Login: store token + user
@@ -78,7 +77,8 @@ export const AuthProvider = ({ children }) => {
 
   // Logout: clear all auth state
   const logout = useCallback(async () => {
-    try { await authAPI.logout(); } catch {} // Best-effort
+    if (demoRole) return switchDemo();
+    authAPI.logout().catch(() => {}); // Best-effort
     localStorage.removeItem('cc_token');
     localStorage.removeItem('cc_user');
     dispatch({ type: 'LOGOUT' });
@@ -87,7 +87,7 @@ export const AuthProvider = ({ children }) => {
   // Update user profile in context
   const updateUser = useCallback((updatedData) => {
     const merged = { ...state.user, ...updatedData };
-    localStorage.setItem('cc_user', JSON.stringify(merged));
+    if (!demoRole) localStorage.setItem('cc_user', JSON.stringify(merged));
     dispatch({ type: 'UPDATE_USER', payload: updatedData });
   }, [state.user]);
 

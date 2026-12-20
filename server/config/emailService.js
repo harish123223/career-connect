@@ -6,7 +6,7 @@ const nodemailer = require('nodemailer');
 // Create reusable transporter
 const createTransporter = () => {
   return nodemailer.createTransport({
-    service: 'gmail',
+    service: 'gmail', connectionTimeout: 12000, socketTimeout: 20000,
     auth: {
       user: process.env.EMAIL_USER,
       pass: process.env.EMAIL_PASS, // Gmail App Password (not account password)
@@ -18,7 +18,7 @@ const createTransporter = () => {
  * Generates a random 6-digit OTP string
  */
 const generateOTP = () => {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return require('node:crypto').randomInt(100000,1000000).toString();
 };
 
 /**

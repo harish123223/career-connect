@@ -1,23 +1,25 @@
 // src/services/api.js
 // Centralized Axios instance with JWT interceptors
 
+import {demoRole,demoAdapter} from './demo';
 import axios from 'axios';
 
 // Base API URL
 // In development: Vite proxy forwards /api → http://localhost:5000/api
 // In production:  VITE_API_URL must be set to your backend URL e.g. https://career-connect.onrender.com/api
-const API_BASE = import.meta.env.VITE_API_URL || '/api';
+import {API_BASE} from '../config/network';
 
 const api = axios.create({
+  ...(demoRole ? {adapter:demoAdapter} : {}),
   baseURL: API_BASE,
   headers: { 'Content-Type': 'application/json' },
-  timeout: 15000,
+  timeout: 90000,
 });
 
 // ─── Request Interceptor: attach JWT token ────────────────────────────────
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('cc_token');
+    const token = !demoRole && localStorage.getItem('cc_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -28,9 +30,19 @@ api.interceptors.request.use(
 
 // ─── Response Interceptor: handle 401 (token expired) ─────────────────────
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (typeof response.data === 'string' && response.data.includes('<!doctype')) throw new Error('API route returned a web page.');
+    return response;
+  },
   (error) => {
-    if (error.response?.status === 401) {
+    if (!error.response) {
+      error.response = {status: 0, data: {message:'Cannot reach the server. Check your connection and try again.'}};
+    } else if (error.response.status >= 500 && !error.response.data?.message) {
+      error.response.data = {message:'The server is starting or unavailable. Please retry shortly.'};
+    }
+    if (error.response.status === 401 && error.config?.headers?.Authorization &&
+        !['/auth/login','/auth/google'].includes(error.config.url) &&
+        error.config.headers.Authorization === 'Bearer ' + localStorage.getItem('cc_token')) {
       // Clear stale auth data and redirect to login
       localStorage.removeItem('cc_token');
       localStorage.removeItem('cc_user');
@@ -60,7 +72,7 @@ export const authAPI = {
 
 // ─── Jobs API ──────────────────────────────────────────────────────────────
 export const jobsAPI = {
-  getAll: (params) => api.get('/jobs', { params }),
+  getAll: (params,options) => api.get('/jobs', { params, ...options }),
   getFeatured: () => api.get('/jobs/featured'),
   getById: (id) => api.get(`/jobs/${id}`),
   getMyJobs: () => api.get('/jobs/my'),

@@ -7,7 +7,7 @@ const connectDB = require('./config/database');
 const { initSocket } = require('./socket');
 
 const PORT = process.env.PORT || 5000;
-const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+const CLIENT_URL = require('./config/origins');
 
 // Create HTTP server from Express app
 const httpServer = http.createServer(app);

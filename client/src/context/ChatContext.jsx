@@ -1,3 +1,4 @@
+import {demoRole,demoSend} from '../services/demo';
 // src/context/ChatContext.jsx
 import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import { io } from 'socket.io-client';
@@ -6,7 +7,7 @@ import { chatAPI } from '../services/api';
 
 const ChatContext = createContext(null);
 
-const SOCKET_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:5000';
+import {SERVER_URL as SOCKET_URL} from '../config/network';
 
 export const ChatProvider = ({ children }) => {
   const { isAuthenticated, token, user } = useAuth();
@@ -106,7 +107,7 @@ export const ChatProvider = ({ children }) => {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [isAuthenticated, token]);
+  }, [isAuthenticated, token, user?._id]);
 
   // ── Open chat with a specific contact ──────────────────────────────────
   const openChat = useCallback((contact) => {
@@ -139,6 +140,11 @@ export const ChatProvider = ({ children }) => {
 
   // ── Send a message via socket ───────────────────────────────────────────
   const sendMessage = useCallback((content) => {
+    if (demoRole && activeContact && content.trim()) {
+      const message = demoSend(activeContact._id,content.trim());
+      setMessages(prev => [...prev,message]);
+      return;
+    }
     if (!socketRef.current || !activeContact || !content.trim()) return;
     socketRef.current.emit('send_message', {
       receiverId: activeContact._id,

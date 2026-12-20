@@ -1,12 +1,12 @@
 // src/pages/RecruiterDashboard/RecruiterDashboard.jsx
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { jobsAPI, applicationsAPI } from '../../services/api';
+import { jobsAPI } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import toast from 'react-hot-toast';
 import {
   FiBriefcase, FiUsers, FiPlus, FiEdit2, FiTrash2,
-  FiEye, FiToggleLeft, FiToggleRight, FiArrowRight
+  FiEye, FiToggleLeft, FiToggleRight
 } from 'react-icons/fi';
 import styles from './RecruiterDashboard.module.css';
 

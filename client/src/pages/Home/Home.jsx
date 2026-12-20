@@ -1,34 +1,28 @@
+import {switchDemo,demoRole} from '../../services/demo';
 // src/pages/Home/Home.jsx
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { jobsAPI } from '../../services/api';
 import JobCard from '../../components/JobCard/JobCard';
 import {
-  FiSearch, FiMapPin, FiArrowRight, FiUsers, FiBriefcase,
-  FiTrendingUp, FiCheck, FiStar
+  FiSearch, FiMapPin, FiArrowRight, FiBriefcase,
+  FiStar
 } from 'react-icons/fi';
 import styles from './Home.module.css';
 
 const CATEGORIES = [
-  { name: 'Technology', icon: '💻', count: '1200+' },
-  { name: 'Marketing', icon: '📢', count: '450+' },
-  { name: 'Finance', icon: '💰', count: '380+' },
-  { name: 'Healthcare', icon: '🏥', count: '290+' },
-  { name: 'Design', icon: '🎨', count: '340+' },
-  { name: 'Education', icon: '📚', count: '210+' },
-  { name: 'Engineering', icon: '⚙️', count: '560+' },
-  { name: 'Sales', icon: '📈', count: '420+' },
-];
-
-const STATS = [
-  { icon: <FiBriefcase />, value: '10,000+', label: 'Active Jobs' },
-  { icon: <FiUsers />, value: '50,000+', label: 'Job Seekers' },
-  { icon: <FiTrendingUp />, value: '3,000+', label: 'Companies' },
-  { icon: <FiCheck />, value: '25,000+', label: 'Placements' },
+  { name: 'Technology', icon: '💻' },
+  { name: 'Marketing', icon: '📢' },
+  { name: 'Finance', icon: '💰' },
+  { name: 'Healthcare', icon: '🏥' },
+  { name: 'Design', icon: '🎨' },
+  { name: 'Education', icon: '📚' },
+  { name: 'Engineering', icon: '⚙️' },
+  { name: 'Sales', icon: '📈' },
 ];
 
 const WHY_US = [
-  { title: 'Verified Employers', desc: 'All recruiters are verified for authenticity and quality.' },
+  { title: 'Employer profiles', desc: 'Read about the employer before applying.' },
   { title: 'Smart Job Matching', desc: 'Get job recommendations based on your skills and experience.' },
   { title: 'Easy Apply', desc: 'Apply with one click using your uploaded resume.' },
   { title: 'Real-time Updates', desc: 'Track your application status in real time.' },
@@ -38,13 +32,14 @@ const Home = () => {
   const [search, setSearch] = useState('');
   const [location, setLocation] = useState('');
   const [featuredJobs, setFeaturedJobs] = useState([]);
+  const [failed,setFailed] = useState(false);
   const [loadingJobs, setLoadingJobs] = useState(true);
   const navigate = useNavigate();
 
   useEffect(() => {
     jobsAPI.getFeatured()
       .then(({ data }) => setFeaturedJobs(data.jobs || []))
-      .catch(() => {})
+      .catch(() => setFailed(true))
       .finally(() => setLoadingJobs(false));
   }, []);
 
@@ -61,7 +56,7 @@ const Home = () => {
       {/* ── Hero ── */}
       <section className={styles.hero}>
         <div className={`container ${styles.heroContent}`}>
-          <div className={styles.heroBadge}>🚀 #1 Job Portal in India</div>
+          {!demoRole && <button type="button" className="btn btn-secondary" style={{marginBottom:18}} onClick={()=>switchDemo('jobseeker')}>Try demo · No sign-up <FiArrowRight /></button>}
           <h1 className={styles.heroTitle}>
             Find Your <span className={styles.accent}>Dream Job</span><br />
             Start Your Journey Today
@@ -119,21 +114,6 @@ const Home = () => {
         </div>
       </section>
 
-      {/* ── Stats ── */}
-      <section className={styles.statsSection}>
-        <div className="container">
-          <div className={styles.statsGrid}>
-            {STATS.map((s) => (
-              <div key={s.label} className={styles.statCard}>
-                <div className={styles.statIcon}>{s.icon}</div>
-                <div className={styles.statValue}>{s.value}</div>
-                <div className={styles.statLabel}>{s.label}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* ── Categories ── */}
       <section className={styles.section}>
         <div className="container">
@@ -150,7 +130,7 @@ const Home = () => {
               >
                 <span className={styles.catIcon}>{cat.icon}</span>
                 <span className={styles.catName}>{cat.name}</span>
-                <span className={styles.catCount}>{cat.count} jobs</span>
+
               </Link>
             ))}
           </div>
@@ -169,7 +149,7 @@ const Home = () => {
             <div className="flex justify-center" style={{ padding: '40px' }}>
               <div className="spinner" />
             </div>
-          ) : featuredJobs.length === 0 ? (
+          ) : failed ? <div className="empty-state">Unable to load live listings. <button className="btn btn-secondary" onClick={()=>window.location.reload()}>Retry</button></div> : featuredJobs.length === 0 ? (
             <div className="empty-state">
               <h3>No jobs posted yet</h3>
               <p>Check back soon — companies are actively hiring!</p>

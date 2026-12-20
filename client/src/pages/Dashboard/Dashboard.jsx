@@ -172,7 +172,7 @@ const Dashboard = () => {
                   <FiSearch /> Browse Jobs
                 </Link>
                 <Link to="/resume-analyzer" className={styles.quickLink}>
-                  <FiTrendingUp /> AI Resume Analyzer
+                  <FiTrendingUp /> Resume Analyzer
                 </Link>
                 <Link to="/profile" className={styles.quickLink}>
                   <FiUser /> Edit Profile

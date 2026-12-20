@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { googleEnabled } from '../../config/network';
 import { authAPI } from '../../services/api';
 import toast from 'react-hot-toast';
 import GoogleLoginButton from '../../components/GoogleLoginButton/GoogleLoginButton';
@@ -19,7 +20,7 @@ const Register = () => {
   const [step, setStep] = useState('form');
   const [form, setForm] = useState({
     name: '', email: '', password: '', confirmPassword: '',
-    phone: '', role: params.get('role') || 'jobseeker', companyName: '',
+    phone: '', role: params.get('role') === 'recruiter' ? 'recruiter' : 'jobseeker', companyName: '',
   });
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [showPw, setShowPw] = useState(false);
@@ -148,7 +149,7 @@ const Register = () => {
               }}
             />
 
-            <div className={styles.divider}><span>or register with email</span></div>
+            {googleEnabled && <div className={styles.divider}><span>or register with email</span></div>}
 
             {/* Role Toggle */}
             <div className={styles.roleToggle}>

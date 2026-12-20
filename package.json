@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "CareerConnect – Full Stack MERN Job Portal",
   "scripts": {
+    "start": "cd server && node server.js",
     "dev": "concurrently \"npm run server\" \"npm run client\"",
     "server": "cd server && npm run dev",
     "client": "cd client && npm run dev",

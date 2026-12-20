@@ -1,7 +1,9 @@
+import {switchDemo} from '../../services/demo';
 // src/pages/Login/Login.jsx
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { googleEnabled } from '../../config/network';
 import { authAPI } from '../../services/api';
 import toast from 'react-hot-toast';
 import GoogleLoginButton from '../../components/GoogleLoginButton/GoogleLoginButton';
@@ -38,7 +40,7 @@ const Login = () => {
     if (!validate()) return;
     setLoading(true);
     try {
-      const { data } = await authAPI.login(form);
+      const { data } = await authAPI.login({...form, email: form.email.trim()});
       login(data.user, data.token);
       toast.success(`Welcome back, ${data.user.name.split(' ')[0]}!`);
       const dashboardMap = { admin: '/admin/dashboard', recruiter: '/recruiter/dashboard', jobseeker: '/dashboard' };
@@ -56,15 +58,7 @@ const Login = () => {
     navigate(from || dashboardMap[userData.role] || '/');
   };
 
-  const loginAs = (role) => {
-    const demos = {
-      jobseeker: { email: 'seeker@demo.com', password: 'demo123' },
-      recruiter: { email: 'recruiter@demo.com', password: 'demo123' },
-      admin: { email: 'admin@careerconnect.com', password: 'admin123' },
-    };
-    setForm(demos[role]);
-  };
-
+  const loginAs = switchDemo;
   return (
     <div className={styles.page}>
       <div className={styles.card}>
@@ -79,11 +73,11 @@ const Login = () => {
         {/* Google Sign In */}
         <GoogleLoginButton onSuccess={handleGoogleSuccess} />
 
-        <div className={styles.divider}><span>or sign in with email</span></div>
+        {googleEnabled && <div className={styles.divider}><span>or sign in with email</span></div>}
 
         {/* Demo Buttons */}
         <div className={styles.demoRow}>
-          <span>Try demo:</span>
+          <span>Local demo</span>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => loginAs('jobseeker')}>Job Seeker</button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => loginAs('recruiter')}>Recruiter</button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => loginAs('admin')}>Admin</button>

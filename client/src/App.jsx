@@ -1,3 +1,4 @@
+import {demoRole,switchDemo,demoUser} from './services/demo';
 // src/App.jsx — Root component with all routes
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
@@ -53,6 +54,13 @@ const AuthRoute = ({ children }) => {
 const AppRoutes = () => (
   <>
     <Navbar />
+    {demoRole && <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'center',gap:8,padding:10,background:'#e0eaff',color:'#1e3a8a'}}>
+      <strong>Demo · Sample data in this tab</strong>
+      {!demoUser?.isActive && <span>This user is unavailable. Switch to Admin or exit to reset.</span>}
+      {Object.entries({jobseeker:'Job Seeker',recruiter:'Recruiter',admin:'Admin'}).map(([key,label])=>
+        <button key={key} type="button" className={'btn btn-sm '+(demoRole===key?'btn-primary':'btn-ghost')} onClick={()=>switchDemo(key)}>{label}</button>)}
+      <button type="button" className="btn btn-secondary btn-sm" onClick={()=>switchDemo()}>Exit demo</button>
+    </div>}
     <main>
       <Routes>
         {/* ── Public ── */}

@@ -1,3 +1,4 @@
+import ResumeLink from '../../components/ResumeLink';
 // src/pages/Applications/Applications.jsx
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
@@ -153,9 +154,9 @@ const Applications = () => {
                   {/* Resume link */}
                   <div className={styles.cardFooter}>
                     {app.resume && (
-                      <a href={app.resume} target="_blank" rel="noopener noreferrer" className={styles.resumeLink}>
+                      <ResumeLink href={app.resume} className={styles.resumeLink}>
                         📄 View Submitted Resume
-                      </a>
+                      </ResumeLink>
                     )}
                   </div>
                 </div>

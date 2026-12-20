@@ -10,18 +10,22 @@ const Application = require('../models/Application');
 const getJobs = async (req, res) => {
   try {
     const {
-      search,
-      location,
+      search: query,
+      location: place,
       category,
       experience,
       jobType,
       salaryMin,
       salaryMax,
-      page = 1,
-      limit = 10,
+
       sortBy = 'createdAt',
     } = req.query;
 
+    const escape=value=>String(value||'').trim().slice(0,150).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    const search=escape(query);
+    const location=escape(place);
+    const page=Math.max(1,parseInt(req.query.page)||1);
+    const limit=Math.min(100,Math.max(1,parseInt(req.query.limit)||10));
     // Build filter object
     const filter = { isActive: true };
 
@@ -57,8 +61,7 @@ const getJobs = async (req, res) => {
 
     // Salary range filter
     if (salaryMin || salaryMax) {
-      filter['salary.min'] = {};
-      if (salaryMin) filter['salary.min'].$gte = parseInt(salaryMin);
+      if (salaryMin) filter['salary.min'] = { $gte: parseInt(salaryMin) };
       if (salaryMax) filter['salary.max'] = { $lte: parseInt(salaryMax) };
     }
 
@@ -181,9 +184,10 @@ const updateJob = async (req, res) => {
     } = req.body;
 
     // Update only provided fields
+    if (req.body.company) job.company=req.body.company;
     if (title) job.title = title;
     if (description) job.description = description;
-    if (requirements) job.requirements = requirements;
+    if (requirements!==undefined) job.requirements = requirements;
     if (location) job.location = location;
     if (jobType) job.jobType = jobType;
     if (salary) job.salary = typeof salary === 'string' ? JSON.parse(salary) : salary;
@@ -191,7 +195,7 @@ const updateJob = async (req, res) => {
     if (skills) job.skills = Array.isArray(skills) ? skills : skills.split(',').map(s => s.trim());
     if (category) job.category = category;
     if (openings) job.openings = openings;
-    if (deadline) job.deadline = deadline;
+    if (deadline!==undefined) job.deadline = deadline || null;
     if (isActive !== undefined) job.isActive = isActive;
 
     await job.save();

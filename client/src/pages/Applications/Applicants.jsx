@@ -1,3 +1,4 @@
+import ResumeLink from '../../components/ResumeLink';
 // src/pages/Applications/Applicants.jsx
 // Recruiter view of applicants for a specific job
 
@@ -6,8 +7,8 @@ import { useParams, Link } from 'react-router-dom';
 import { applicationsAPI, jobsAPI } from '../../services/api';
 import toast from 'react-hot-toast';
 import {
-  FiArrowLeft, FiUser, FiMail, FiPhone, FiDownload,
-  FiClock, FiCheck, FiX, FiEye, FiChevronDown
+  FiArrowLeft, FiMail, FiPhone, FiDownload,
+  FiClock, FiCheck, FiX, FiEye
 } from 'react-icons/fi';
 import styles from './Applicants.module.css';
 
@@ -108,7 +109,7 @@ const Applicants = () => {
         ) : (
           <div className={styles.list}>
             {filtered.map(app => {
-              const u = app.userId;
+              const u = app.userId || {name:'Deleted user'};
               const isExpanded = expandedId === app._id;
 
               return (
@@ -158,9 +159,9 @@ const Applicants = () => {
                       </select>
 
                       {app.resume && (
-                        <a href={app.resume} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm" title="View Resume">
+                        <ResumeLink href={app.resume} className="btn btn-ghost btn-sm" title="View Resume">
                           <FiDownload size={14} /> Resume
-                        </a>
+                        </ResumeLink>
                       )}
 
                       <button

@@ -12,7 +12,7 @@ import { resolveImageUrl } from '../../utils/imageUrl';
 import styles from './Navbar.module.css';
 
 const Navbar = () => {
-  const { isAuthenticated, user, logout, isJobSeeker, isRecruiter, isAdmin } = useAuth();
+  const { isAuthenticated, user, logout, isRecruiter, isAdmin } = useAuth();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);

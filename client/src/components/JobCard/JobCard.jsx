@@ -1,6 +1,8 @@
+import Bookmark from '../Bookmark';
+import {resolveImageUrl} from '../../utils/imageUrl';
 // src/components/JobCard/JobCard.jsx
 import { Link } from 'react-router-dom';
-import { FiMapPin, FiClock, FiDollarSign, FiBriefcase, FiBookmark } from 'react-icons/fi';
+import { FiMapPin, FiClock, FiDollarSign, FiBriefcase } from 'react-icons/fi';
 import styles from './JobCard.module.css';
 
 // Format salary display
@@ -47,7 +49,7 @@ const JobCard = ({ job, compact = false }) => {
       <div className={styles.cardHeader}>
         <div className={styles.companyLogo}>
           {job.createdBy?.profileImage ? (
-            <img src={job.createdBy.profileImage} alt={job.company} />
+            <img src={resolveImageUrl(job.createdBy.profileImage)} alt={job.company} />
           ) : (
             <span>{(job.company || 'C')[0].toUpperCase()}</span>
           )}
@@ -56,13 +58,7 @@ const JobCard = ({ job, compact = false }) => {
           <h3 className={styles.jobTitle}>{job.title}</h3>
           <p className={styles.company}>{job.company}</p>
         </div>
-        <button
-          className={styles.bookmark}
-          onClick={(e) => { e.preventDefault(); }}
-          aria-label="Save job"
-        >
-          <FiBookmark size={16} />
-        </button>
+        <Bookmark job={job} className={styles.bookmark} />
       </div>
 
       {/* Badges */}

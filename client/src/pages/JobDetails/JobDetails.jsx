@@ -1,3 +1,4 @@
+import {demoRole} from '../../services/demo';
 // src/pages/JobDetails/JobDetails.jsx
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
@@ -6,8 +7,9 @@ import { useAuth } from '../../context/AuthContext';
 import toast from 'react-hot-toast';
 import {
   FiMapPin, FiClock, FiBriefcase, FiDollarSign, FiUsers,
-  FiCalendar, FiArrowLeft, FiShare2, FiCheck, FiBookmark
+  FiCalendar, FiArrowLeft, FiShare2, FiCheck
 } from 'react-icons/fi';
+import Bookmark from '../../components/Bookmark';
 import styles from './JobDetails.module.css';
 
 const timeAgo = (date) => {
@@ -28,6 +30,7 @@ const JobDetails = () => {
   const [applying, setApplying] = useState(false);
   const [applied, setApplied] = useState(false);
   const [showApplyModal, setShowApplyModal] = useState(false);
+  const [resume,setResume] = useState(null);
   const [coverLetter, setCoverLetter] = useState('');
 
   useEffect(() => {
@@ -35,7 +38,16 @@ const JobDetails = () => {
       .then(({ data }) => setJob(data.job))
       .catch(() => navigate('/jobs'))
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id,navigate]);
+
+  useEffect(() => {
+    let current = true;
+    setApplied(false);
+    if (isJobSeeker) applicationsAPI.getMyApplications().then(({data})=>{
+      if (current) setApplied(data.applications.some(a=>(a.jobId?._id || a.jobId)===id));
+    }).catch(()=>{});
+    return () => { current=false; };
+  },[id,isJobSeeker]);
 
   const handleApply = async () => {
     if (!isAuthenticated) {
@@ -47,11 +59,6 @@ const JobDetails = () => {
       toast.error('Only job seekers can apply');
       return;
     }
-    if (!user?.resume) {
-      toast.error('Please upload your resume in your profile first');
-      navigate('/profile');
-      return;
-    }
     setShowApplyModal(true);
   };
 
@@ -59,6 +66,7 @@ const JobDetails = () => {
     setApplying(true);
     try {
       const formData = new FormData();
+      if (resume) formData.append('resume',resume);
       if (coverLetter) formData.append('coverLetter', coverLetter);
       await applicationsAPI.apply(id, formData);
       setApplied(true);
@@ -147,13 +155,13 @@ const JobDetails = () => {
                   </button>
                 )}
                 {!isAuthenticated && (
-                  <Link to="/login" className="btn btn-primary btn-lg">Login to Apply</Link>
+                  <Link state={{from:{pathname: "/jobs/"+id}}} to="/login" className="btn btn-primary btn-lg">Login to Apply</Link>
                 )}
-                <button className="btn btn-ghost" title="Save job"><FiBookmark size={18} /></button>
+                <Bookmark job={job} className="btn btn-ghost" />
                 <button
                   className="btn btn-ghost"
                   title="Share"
-                  onClick={() => { navigator.clipboard?.writeText(window.location.href); toast.success('Link copied!'); }}
+                  onClick={async () => { try { await navigator.clipboard.writeText(window.location.href); toast.success('Link copied!'); } catch { toast.error('Copy the address from your browser.'); } }}
                 >
                   <FiShare2 size={18} />
                 </button>
@@ -201,14 +209,14 @@ const JobDetails = () => {
                   {applied ? <><FiCheck /> Applied!</> : 'Apply Now'}
                 </button>
               ) : !isAuthenticated ? (
-                <Link to="/login" className="btn btn-primary btn-full btn-lg">Login to Apply</Link>
+                <Link state={{from:{pathname: "/jobs/"+id}}} to="/login" className="btn btn-primary btn-full btn-lg">Login to Apply</Link>
               ) : (
                 <p className={styles.notEligible}>Only job seekers can apply</p>
               )}
               <p className={styles.applyNote}>
                 {user?.resume
                   ? '✅ Your resume is ready'
-                  : '⚠️ Upload your resume in profile first'}
+                  : 'Attach a resume when applying'}
               </p>
             </div>
 
@@ -276,7 +284,10 @@ const JobDetails = () => {
 
             <div className={styles.modalResume}>
               <span>📄 Resume:</span>
-              <strong>{user?.resume ? 'Profile Resume' : 'No resume found'}</strong>
+              <strong>{demoRole ? 'Sample resume' : user?.resume ? 'Profile resume or choose another file' : 'Select your resume'}</strong>
+            </div>
+            <div className="form-group">
+              <input hidden={!!demoRole} aria-label="Application resume" type="file" accept=".pdf,.doc,.docx" onChange={e=>setResume(e.target.files?.[0] || null)}/>
             </div>
 
             <div className="form-group" style={{ marginTop: 16 }}>
@@ -295,7 +306,7 @@ const JobDetails = () => {
               <button
                 className="btn btn-primary"
                 onClick={submitApplication}
-                disabled={applying || !user?.resume}
+                disabled={applying || (!user?.resume && !resume)}
               >
                 {applying ? 'Submitting...' : 'Submit Application'}
               </button>

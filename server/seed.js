@@ -9,12 +9,16 @@ const Job = require('./models/Job');
 const connectDB = require('./config/database');
 
 const seed = async () => {
+  if (process.env.NODE_ENV === 'production' || !/^mongodb:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(process.env.MONGO_URI||'')) {
+    throw new Error('Sample accounts are limited to a local development database.');
+  }
   await connectDB();
 
   console.log('🌱 Seeding database...\n');
 
-  // Clear existing seed accounts
-  await User.deleteMany({ email: { $in: ['admin@careerconnect.com', 'seeker@demo.com', 'recruiter@demo.com'] } });
+  if(await User.exists({}) || await Job.exists({})) {
+    throw new Error('Use an empty local database to avoid changing existing accounts or jobs.');
+  }
 
   // ─── Admin ──────────────────────────────────────────
   const admin = await User.create({

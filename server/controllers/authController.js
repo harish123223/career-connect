@@ -24,7 +24,7 @@ const sendOTP = async (req, res) => {
     if (password.length < 6) {
       return res.status(400).json({ success: false, message: 'Password must be at least 6 characters.' });
     }
-    if (role === 'admin') {
+    if (role && !['jobseeker','recruiter'].includes(role)) {
       return res.status(403).json({ success: false, message: 'Admin accounts cannot be self-registered.' });
     }
 
@@ -34,6 +34,7 @@ const sendOTP = async (req, res) => {
       return res.status(400).json({ success: false, message: 'An account with this email already exists.' });
     }
 
+    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) return res.status(503).json({message:'Email registration is unavailable. Try Google sign-in or the demo.'});
     // Generate OTP
     const otp = generateOTP();
 
@@ -44,7 +45,7 @@ const sendOTP = async (req, res) => {
     await OTP.create({
       email: email.toLowerCase(),
       otp,
-      userData: { name, email: email.toLowerCase(), password, role: role || 'jobseeker', phone, companyName },
+      userData: { name, email: email.toLowerCase(), passwordHash: await require('bcryptjs').hash(password,10), role: role || 'jobseeker', phone, companyName },
     });
 
     // Send OTP email
@@ -103,10 +104,10 @@ const verifyOTPAndRegister = async (req, res) => {
 
     // Create the user
     const { userData } = otpRecord;
-    const user = await User.create({
+    const user = new User({
       name: userData.name,
       email: userData.email,
-      password: userData.password,
+      password: userData.passwordHash || userData.password,
       role: userData.role,
       phone: userData.phone || '',
       companyName: userData.companyName || '',
@@ -114,6 +115,8 @@ const verifyOTPAndRegister = async (req, res) => {
       isVerified: true,
     });
 
+    user.$locals.pendingHash = !!userData.passwordHash;
+    await user.save();
     // Clean up OTP
     await OTP.deleteOne({ _id: otpRecord._id });
 
@@ -123,16 +126,7 @@ const verifyOTPAndRegister = async (req, res) => {
       success: true,
       message: 'Email verified! Account created successfully.',
       token,
-      user: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        phone: user.phone,
-        profileImage: user.profileImage,
-        companyName: user.companyName,
-        isVerified: true,
-      },
+      user: user.toObject({transform: (_doc,obj)=>{delete obj.password;return obj;}}),
     });
   } catch (error) {
     console.error('Verify OTP Error:', error);
@@ -207,19 +201,7 @@ const login = async (req, res) => {
       success: true,
       message: 'Login successful!',
       token,
-      user: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        phone: user.phone,
-        profileImage: user.profileImage,
-        companyName: user.companyName,
-        skills: user.skills,
-        bio: user.bio,
-        resume: user.resume,
-        isVerified: user.isVerified,
-      },
+      user: user.toObject({transform: (_doc,obj)=>{delete obj.password;return obj;}}),
     });
   } catch (error) {
     console.error('Login Error:', error);
@@ -236,6 +218,7 @@ const googleAuth = async (req, res) => {
   try {
     const { idToken, role } = req.body;
 
+    if (role && !['jobseeker','recruiter'].includes(role)) return res.status(400).json({message:'Invalid account type.'});
     if (!idToken) {
       return res.status(400).json({ success: false, message: 'Firebase ID token is required.' });
     }
@@ -253,7 +236,7 @@ const googleAuth = async (req, res) => {
 
     const { uid: googleId, email, name, picture } = decoded;
 
-    if (!email) {
+    if (!email || !decoded.email_verified || decoded.firebase?.sign_in_provider!=='google.com') {
       return res.status(400).json({ success: false, message: 'Could not retrieve email from Google account.' });
     }
 
@@ -292,19 +275,7 @@ const googleAuth = async (req, res) => {
       message: isNewUser ? 'Account created with Google!' : 'Google login successful!',
       token,
       isNewUser,
-      user: {
-        _id:          user._id,
-        name:         user.name,
-        email:        user.email,
-        role:         user.role,
-        phone:        user.phone,
-        profileImage: user.profileImage,
-        companyName:  user.companyName,
-        skills:       user.skills,
-        bio:          user.bio,
-        resume:       user.resume,
-        isVerified:   true,
-      },
+      user: user.toObject({transform: (_doc,obj)=>{delete obj.password;return obj;}}),
     });
   } catch (error) {
     console.error('Firebase Google Auth Error:', error);
@@ -344,20 +315,21 @@ const updateProfile = async (req, res) => {
     if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
 
     if (name) user.name = name;
-    if (phone) user.phone = phone;
-    if (bio) user.bio = bio;
-    if (skills) user.skills = Array.isArray(skills) ? skills : skills.split(',').map(s => s.trim());
+    if (phone !== undefined) user.phone = phone;
+    if (bio !== undefined) user.bio = bio;
+    if (skills !== undefined) {
+      const list=Array.isArray(skills) ? skills : skills.trim().startsWith('[') ? JSON.parse(skills) : skills.split(',');
+      user.skills=list.map(s=>s.trim()).filter(Boolean);
+    }
     if (education) user.education = typeof education === 'string' ? JSON.parse(education) : education;
     if (experience) user.experience = typeof experience === 'string' ? JSON.parse(experience) : experience;
-    if (companyName) user.companyName = companyName;
-    if (companyWebsite) user.companyWebsite = companyWebsite;
-    if (companyDescription) user.companyDescription = companyDescription;
-    if (companyLocation) user.companyLocation = companyLocation;
-    if (industry) user.industry = industry;
+    if (companyName !== undefined) user.companyName = companyName;
+    if (companyWebsite !== undefined) user.companyWebsite = companyWebsite;
+    if (companyDescription !== undefined) user.companyDescription = companyDescription;
+    if (companyLocation !== undefined) user.companyLocation = companyLocation;
+    if (industry !== undefined) user.industry = industry;
 
-    // Resume → stored on local disk, build path manually
-    if (req.files?.resume) user.resume = `/uploads/resumes/${req.files.resume[0].filename}`;
-    else if (req.file?.fieldname === 'resume') user.resume = `/uploads/resumes/${req.file.filename}`;
+    if(req.files?.resume)user.resume=await require('../models/Resume').saveResume(user._id,req.files.resume[0]);
 
     // Profile image → uploaded to Cloudinary, .path is the full Cloudinary URL
     if (req.files?.profileImage) user.profileImage = req.files.profileImage[0].path;
@@ -368,13 +340,7 @@ const updateProfile = async (req, res) => {
     res.status(200).json({
       success: true,
       message: 'Profile updated successfully!',
-      user: {
-        _id: user._id, name: user.name, email: user.email, role: user.role,
-        phone: user.phone, profileImage: user.profileImage, bio: user.bio,
-        skills: user.skills, education: user.education, experience: user.experience,
-        resume: user.resume, companyName: user.companyName, companyWebsite: user.companyWebsite,
-        companyDescription: user.companyDescription, companyLocation: user.companyLocation, industry: user.industry,
-      },
+      user: user.toObject({transform: (_doc,obj)=>{delete obj.password;return obj;}}),
     });
   } catch (error) {
     console.error('Update Profile Error:', error);

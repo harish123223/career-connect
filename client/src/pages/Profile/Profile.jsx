@@ -1,11 +1,13 @@
+import ResumeLink from '../../components/ResumeLink';
+import {demoRole} from '../../services/demo';
 // src/pages/Profile/Profile.jsx
 import { useState, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { authAPI } from '../../services/api';
 import toast from 'react-hot-toast';
 import {
-  FiUser, FiMail, FiPhone, FiBriefcase, FiPlus, FiTrash2,
-  FiUpload, FiSave, FiCamera, FiGlobe, FiBook, FiAward
+  FiUser, FiMail, FiBriefcase, FiPlus, FiTrash2,
+  FiUpload, FiSave, FiCamera, FiBook, FiAward
 } from 'react-icons/fi';
 import styles from './Profile.module.css';
 import { resolveImageUrl } from '../../utils/imageUrl';
@@ -132,7 +134,7 @@ const Profile = () => {
                     : <span>{user?.name?.[0]?.toUpperCase()}</span>
                   }
                 </div>
-                <button className={styles.cameraBtn} onClick={() => imageRef.current.click()} title="Change photo">
+                <button disabled={!!demoRole} className={styles.cameraBtn} onClick={() => imageRef.current.click()} title="Change photo">
                   <FiCamera size={14} />
                 </button>
                 <input ref={imageRef} type="file" accept="image/*" hidden onChange={handleImageChange} />
@@ -149,13 +151,13 @@ const Profile = () => {
                 {user?.resume ? (
                   <div className={styles.resumeFile}>
                     <span>📄 Current Resume</span>
-                    <a href={user.resume} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm">View</a>
+                    <ResumeLink href={user.resume} className="btn btn-ghost btn-sm">View</ResumeLink>
                   </div>
                 ) : (
                   <p className={styles.noResume}>No resume uploaded yet</p>
                 )}
-                <button className="btn btn-secondary btn-full btn-sm" onClick={() => resumeRef.current.click()}>
-                  <FiUpload size={14} /> {resumeFile ? resumeFile.name : 'Upload Resume'}
+                <button disabled={!!demoRole} className="btn btn-secondary btn-full btn-sm" onClick={() => resumeRef.current.click()}>
+                  <FiUpload size={14} /> {demoRole ? 'Sample resume only' : resumeFile ? resumeFile.name : 'Upload Resume'}
                 </button>
                 <p className={styles.resumeHint}>PDF, DOC, DOCX · Max 5MB</p>
                 <input ref={resumeRef} type="file" accept=".pdf,.doc,.docx" hidden onChange={handleResumeChange} />

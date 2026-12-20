@@ -1,12 +1,15 @@
+import {savedJobs} from '../../components/Bookmark';
+import {useAuth} from '../../context/AuthContext';
+import {switchDemo,demoRole} from '../../services/demo';
 // src/pages/Jobs/Jobs.jsx
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { jobsAPI } from '../../services/api';
 import JobCard from '../../components/JobCard/JobCard';
-import { FiSearch, FiMapPin, FiFilter, FiX, FiChevronDown } from 'react-icons/fi';
+import { FiSearch, FiMapPin, FiFilter, FiX } from 'react-icons/fi';
 import styles from './Jobs.module.css';
 
-const CATEGORIES = ['All', 'Technology', 'Marketing', 'Finance', 'Healthcare', 'Education', 'Design', 'Sales', 'Engineering', 'Other'];
+const CATEGORIES = ['All', 'Technology', 'Marketing', 'Finance', 'Healthcare', 'Education', 'Design', 'Sales', 'Engineering', 'Customer Service', 'Other'];
 const EXPERIENCE = ['All', 'Fresher', '0-1 years', '1-3 years', '3-5 years', '5-10 years', '10+ years'];
 const JOB_TYPES = ['All', 'Full-time', 'Part-time', 'Remote', 'Internship', 'Contract', 'Freelance'];
 const SORT_OPTIONS = [
@@ -17,6 +20,17 @@ const SORT_OPTIONS = [
 
 const Jobs = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const {user}=useAuth();
+  const version=useRef(0);
+  const [failed,setFailed]=useState(false);
+  const [savedOnly,setSavedOnly]=useState(false);
+  const [saved,setSaved]=useState(()=>savedJobs(user));
+  useEffect(()=>{
+    const refresh=()=>setSaved(savedJobs(user));
+    refresh();
+    window.addEventListener('cc-saved',refresh);
+    return ()=>window.removeEventListener('cc-saved',refresh);
+  },[user]);
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
@@ -34,6 +48,8 @@ const Jobs = () => {
   });
 
   const fetchJobs = useCallback(async () => {
+    const seq=++version.current;
+    setFailed(false);
     setLoading(true);
     try {
       const params = {};
@@ -47,24 +63,32 @@ const Jobs = () => {
       params.limit = 12;
 
       const { data } = await jobsAPI.getAll(params);
+      if(seq!==version.current)return;
       setJobs(data.jobs || []);
       setTotal(data.total || 0);
       setPages(data.pages || 1);
     } catch {
-      setJobs([]);
+      if(seq!==version.current)return;
+      setFailed(true);setTotal(0);setPages(1);setJobs([]);
     } finally {
-      setLoading(false);
+      if(seq===version.current)setLoading(false);
     }
   }, [filters]);
 
-  useEffect(() => { fetchJobs(); }, [fetchJobs]);
+  useEffect(() => {
+    version.current++;
+    const timer=setTimeout(fetchJobs,180);
+    return ()=>{clearTimeout(timer);};
+  }, [fetchJobs]);
 
   const handleFilterChange = (key, value) => {
-    setFilters(prev => ({ ...prev, [key]: value, page: 1 }));
+    setSavedOnly(false);
+    setFilters(prev => ({ ...prev, [key]: value, page: key==='page'?value:1 }));
   };
 
   const handleSearch = (e) => {
     e.preventDefault();
+    setSavedOnly(false);
     fetchJobs();
   };
 
@@ -179,9 +203,10 @@ const Jobs = () => {
             {/* Toolbar */}
             <div className={styles.toolbar}>
               <p className={styles.count}>
-                {loading ? 'Loading...' : `${total} job${total !== 1 ? 's' : ''} found`}
+                {savedOnly ? saved.length+' saved' : loading ? 'Loading...' : `${total} job${total !== 1 ? 's' : ''} found`}
               </p>
               <div className={styles.toolbarRight}>
+                <button className="btn btn-ghost btn-sm" onClick={()=>setSavedOnly(!savedOnly)}>{savedOnly?'All jobs':'Saved ('+saved.length+')'}</button>
                 <select
                   className={styles.sortSelect}
                   value={filters.sortBy}
@@ -225,12 +250,14 @@ const Jobs = () => {
             )}
 
             {/* Grid */}
-            {loading ? (
+            {savedOnly ? <div className={styles.jobGrid}>{saved.length ? saved.map(job=><JobCard key={job._id} job={job} />) : 'Bookmark a job to see it here.'}</div> : failed ? <div className="empty-state">Could not load jobs. <button className="btn btn-secondary" onClick={fetchJobs}>Retry</button></div> : loading ? (
+              <><p>Connecting to the jobs server… {!demoRole && <button className="btn btn-secondary btn-sm" onClick={()=>switchDemo('jobseeker')}>Try demo</button>}</p>
               <div className={styles.loadingGrid}>
                 {[...Array(6)].map((_, i) => (
                   <div key={i} className={styles.skeleton} />
                 ))}
               </div>
+              </>
             ) : jobs.length === 0 ? (
               <div className="empty-state">
                 <div style={{ fontSize: 48, marginBottom: 12 }}>🔍</div>
@@ -249,7 +276,7 @@ const Jobs = () => {
             )}
 
             {/* Pagination */}
-            {pages > 1 && (
+            {!savedOnly && pages > 1 && (
               <div className={styles.pagination}>
                 <button
                   className="btn btn-ghost btn-sm"

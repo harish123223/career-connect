@@ -1,0 +1,6 @@
+Anu Kumar | Example resume for the CareerConnect demo
+anu@example.test
+Education: Bachelor of Engineering, Computer Science
+Skills: React, JavaScript, SQL, HTML, CSS
+Projects: Built a job search page using React and SQL.
+Experience: Completed a frontend internship and wrote 12 component tests.

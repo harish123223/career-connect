@@ -1,7 +1,7 @@
 // src/pages/Notifications/Notifications.jsx
 import { useState, useEffect } from 'react';
 import { usersAPI } from '../../services/api';
-import { FiBell, FiCheck, FiInfo, FiStar, FiAlertCircle } from 'react-icons/fi';
+import { FiBell, FiInfo, FiStar, FiAlertCircle } from 'react-icons/fi';
 import styles from './Notifications.module.css';
 
 const TYPE_ICONS = {

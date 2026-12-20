@@ -5,10 +5,10 @@
 //   2. Relative server path (/uploads/profiles/...)         → prefix with server URL
 //   3. Empty / null                                          → return null
 
-const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:5000';
+import { SERVER_URL } from '../config/network';
 
 export const resolveImageUrl = (src) => {
   if (!src || src.trim() === '') return null;
-  if (src.startsWith('http://') || src.startsWith('https://')) return src;
+  if (src.startsWith('blob:') || src.startsWith('data:image/') || src.startsWith('http://') || src.startsWith('https://')) return src;
   return `${SERVER_URL}${src}`;
 };

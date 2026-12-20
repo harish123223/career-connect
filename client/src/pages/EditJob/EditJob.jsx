@@ -16,7 +16,7 @@ const EditJob = () => {
       .then(({ data }) => setJob(data.job))
       .catch(() => navigate('/recruiter/dashboard'))
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id,navigate]);
 
   if (loading) return <Loader fullPage />;
   if (!job) return null;

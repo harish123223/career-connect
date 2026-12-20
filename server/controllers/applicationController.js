@@ -39,7 +39,7 @@ const applyForJob = async (req, res) => {
 
     // Use uploaded file or existing resume
     const resume = req.file
-      ? `/uploads/resumes/${req.file.filename}`
+      ? await require('../models/Resume').saveResume(req.user._id,req.file)
       : resumePath;
 
     const application = await Application.create({

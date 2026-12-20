@@ -76,12 +76,13 @@ const getAllUsers = async (req, res) => {
   try {
     const { role, page = 1, limit = 20, search } = req.query;
     const filter = {};
+    const literal=String(search||'').slice(0,150).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 
     if (role) filter.role = role;
     if (search) {
       filter.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } },
+        { name: { $regex: literal, $options: 'i' } },
+        { email: { $regex: literal, $options: 'i' } },
       ];
     }
 
@@ -116,11 +117,12 @@ const getAllJobs = async (req, res) => {
   try {
     const { page = 1, limit = 20, search } = req.query;
     const filter = {};
+    const literal=String(search||'').slice(0,150).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 
     if (search) {
       filter.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { company: { $regex: search, $options: 'i' } },
+        { title: { $regex: literal, $options: 'i' } },
+        { company: { $regex: literal, $options: 'i' } },
       ];
     }
 
