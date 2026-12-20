@@ -66,7 +66,7 @@ const JobDetails = () => {
     setApplying(true);
     try {
       const formData = new FormData();
-      if (resume) formData.append('resume',resume);
+      if (!job.isSample && resume) formData.append('resume',resume);
       if (coverLetter) formData.append('coverLetter', coverLetter);
       await applicationsAPI.apply(id, formData);
       setApplied(true);
@@ -214,7 +214,7 @@ const JobDetails = () => {
                 <p className={styles.notEligible}>Only job seekers can apply</p>
               )}
               <p className={styles.applyNote}>
-                {user?.resume
+                {job.isSample ? 'Practice only · A sample resume is provided' : user?.resume
                   ? '✅ Your resume is ready'
                   : 'Attach a resume when applying'}
               </p>
@@ -282,18 +282,19 @@ const JobDetails = () => {
             <h2>Apply for {job.title}</h2>
             <p className={styles.modalSubtitle}>at {job.company} · {job.location}</p>
 
+            {job.isSample && <p>Practice only. Your name, email and application will be visible to the site admin. Leave personal details out of your cover letter.</p>}
             <div className={styles.modalResume}>
               <span>📄 Resume:</span>
-              <strong>{demoRole ? 'Sample resume' : user?.resume ? 'Profile resume or choose another file' : 'Select your resume'}</strong>
+              <strong>{(demoRole || job.isSample) ? 'Sample resume' : user?.resume ? 'Profile resume or choose another file' : 'Select your resume'}</strong>
             </div>
             <div className="form-group">
-              <input hidden={!!demoRole} aria-label="Application resume" type="file" accept=".pdf,.doc,.docx" onChange={e=>setResume(e.target.files?.[0] || null)}/>
+              <input hidden={!!demoRole || job.isSample} aria-label="Application resume" type="file" accept=".pdf,.doc,.docx" onChange={e=>setResume(e.target.files?.[0] || null)}/>
             </div>
 
             <div className="form-group" style={{ marginTop: 16 }}>
               <label className="form-label">Cover Letter <span style={{ color: 'var(--gray-400)', fontWeight: 400 }}>(optional)</span></label>
               <textarea
-                className="form-textarea"
+                className="form-textarea" maxLength={1000}
                 placeholder="Tell the recruiter why you're a great fit..."
                 value={coverLetter}
                 onChange={e => setCoverLetter(e.target.value)}
@@ -306,7 +307,7 @@ const JobDetails = () => {
               <button
                 className="btn btn-primary"
                 onClick={submitApplication}
-                disabled={applying || (!user?.resume && !resume)}
+                disabled={applying || (!job.isSample && !user?.resume && !resume)}
               >
                 {applying ? 'Submitting...' : 'Submit Application'}
               </button>

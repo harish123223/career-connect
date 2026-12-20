@@ -12,8 +12,12 @@ const EditJob = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    jobsAPI.getById(id)
-      .then(({ data }) => setJob(data.job))
+    jobsAPI.getMyJobs()
+      .then(({ data }) => {
+        const owned = data.jobs.find(item => item._id === id);
+        if (owned) setJob(owned);
+        else navigate('/recruiter/dashboard');
+      })
       .catch(() => navigate('/recruiter/dashboard'))
       .finally(() => setLoading(false));
   }, [id,navigate]);

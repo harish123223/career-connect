@@ -34,7 +34,12 @@ const getUserById = async (req, res) => {
 // @access  Private (Admin)
 const updateUser = async (req, res) => {
   try {
-    const user = await User.findByIdAndUpdate(req.params.id, req.body, {
+    const current = await User.findById(req.params.id);
+    if (!current) return res.status(404).json({message:'User not found.'});
+    if (current.role === 'admin' || current.sampleOwner) return res.status(403).json({message:'This account is protected.'});
+    const fields = ['name','phone','companyName','bio','isActive'];
+    const changes = Object.fromEntries(fields.filter(k => Object.hasOwn(req.body,k)).map(k => [k,req.body[k]]));
+    const user = await User.findByIdAndUpdate(req.params.id, {$set:changes}, {
       new: true,
       runValidators: true,
     }).select('-password');

@@ -36,7 +36,9 @@ const GoogleLoginButton = ({ onSuccess, role = 'jobseeker' }) => {
       // Firebase popup closed by user — silent
       if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') return;
 
-      const msg = err.response?.data?.message || err.message || 'Google sign-in failed.';
+      const msg = err.response?.data?.message || (err.code === 'auth/popup-blocked'
+        ? 'Allow popups for this site to use Google sign-in.'
+        : 'Could not sign in with Google. Please try again.');
       toast.error(msg);
     } finally {
       setLoading(false);

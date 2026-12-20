@@ -21,7 +21,10 @@ const applyForJob = async (req, res) => {
 
     // Check user has a resume
     const resumePath = req.user.resume;
-    if (!resumePath && !req.file) {
+    if (coverLetter && (typeof coverLetter !== 'string' || coverLetter.length>1000)) {
+      return res.status(400).json({message:'Limit the cover letter to 1,000 characters.'});
+    }
+    if (!job.isSample && !resumePath && !req.file) {
       return res.status(400).json({
         success: false,
         message: 'Please upload a resume before applying.',
@@ -38,7 +41,7 @@ const applyForJob = async (req, res) => {
     }
 
     // Use uploaded file or existing resume
-    const resume = req.file
+    const resume = job.isSample ? '/example-resume.txt' : req.file
       ? await require('../models/Resume').saveResume(req.user._id,req.file)
       : resumePath;
 
@@ -62,13 +65,16 @@ const applyForJob = async (req, res) => {
       link: `/applications`,
     });
 
-    // Notify the recruiter
-    await Notification.create({
-      userId: job.createdBy,
+    // The practice recruiter has no login. Send those reviews to administrators.
+    const reviewers = job.isSample
+      ? await require('../models/User').find({role:'admin',isActive:true}).distinct('_id')
+      : [job.createdBy];
+    if (reviewers.length) await Notification.insertMany(reviewers.map(userId => ({
+      userId,
       message: `New application received for "${job.title}" from ${req.user.name}.`,
-      type: 'application',
-      link: `/recruiter/applicants/${jobId}`,
-    });
+      type:'application',
+      link: `/${job.isSample ? 'admin' : 'recruiter'}/applicants/${jobId}`,
+    })));
 
     await application.populate([
       { path: 'userId', select: 'name email profileImage' },
@@ -97,7 +103,7 @@ const applyForJob = async (req, res) => {
 // @access  Private (Job Seeker)
 const getMyApplications = async (req, res) => {
   try {
-    const applications = await Application.find({ userId: req.user._id })
+    const applications = await Application.find({ userId: req.user._id }).select('-notes')
       .populate('jobId', 'title company location jobType salary category createdAt isActive')
       .populate('recruiterId', 'name companyName email')
       .sort({ createdAt: -1 });
@@ -131,7 +137,7 @@ const getJobApplications = async (req, res) => {
       .populate('jobId', 'title company location')
       .sort({ createdAt: -1 });
 
-    res.status(200).json({ success: true, count: applications.length, applications });
+    res.status(200).json({ success: true, job, count: applications.length, applications });
   } catch (error) {
     console.error('Get Job Applications Error:', error);
     res.status(500).json({ success: false, message: 'Server error fetching applicants.' });
@@ -166,6 +172,7 @@ const updateApplicationStatus = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Not authorized to update this application.' });
     }
 
+    if (!application.jobId || !application.userId) return res.status(404).json({message:'Application no longer available.'});
     const oldStatus = application.status;
     application.status = status;
     application.statusUpdatedAt = new Date();

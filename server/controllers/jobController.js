@@ -142,7 +142,7 @@ const createJob = async (req, res) => {
       skills: Array.isArray(skills) ? skills : (skills ? skills.split(',').map(s => s.trim()) : []),
       category: category || 'Technology',
       openings: openings || 1,
-      deadline,
+      deadline: deadline || null,
       createdBy: req.user._id,
     });
 
@@ -183,6 +183,7 @@ const updateJob = async (req, res) => {
       salary, experience, skills, category, openings, deadline, isActive,
     } = req.body;
 
+    if (job.isSample) return res.status(403).json({message:'Practice listings cannot be converted to real openings.'});
     // Update only provided fields
     if (req.body.company) job.company=req.body.company;
     if (title) job.title = title;

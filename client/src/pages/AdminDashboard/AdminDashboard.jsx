@@ -86,7 +86,7 @@ const AdminDashboard = () => {
             <button
               key={t.id}
               className={`${styles.tab} ${tab === t.id ? styles.tabActive : ''}`}
-              onClick={() => setTab(t.id)}
+              onClick={() => { setSearch(''); setTab(t.id); }}
             >
               {t.icon} {t.label}
             </button>
@@ -203,14 +203,14 @@ const AdminDashboard = () => {
                       <td><span className={`badge ${u.isActive ? 'badge-green' : 'badge-gray'}`}>{u.isActive ? 'Active' : 'Inactive'}</span></td>
                       <td className={styles.muted}>{new Date(u.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
                       <td>
-                        <div className={styles.actionBtns}>
+                        {u.role === 'admin' || u.sampleOwner ? 'Protected' : <div className={styles.actionBtns}>
                           <button className={styles.actionBtn} onClick={() => handleToggleUser(u._id)} title={u.isActive ? 'Deactivate' : 'Activate'}>
                             {u.isActive ? <FiToggleRight size={15} color="var(--success)" /> : <FiToggleLeft size={15} />}
                           </button>
                           <button className={`${styles.actionBtn} ${styles.deleteBtn}`} onClick={() => handleDeleteUser(u._id)} title="Delete">
                             <FiTrash2 size={14} />
                           </button>
-                        </div>
+                        </div>}
                       </td>
                     </tr>
                   ))}
@@ -229,7 +229,7 @@ const AdminDashboard = () => {
             </div>
             <div className={styles.tableCard}>
               <table className={styles.table}>
-                <thead><tr><th>Job Title</th><th>Company</th><th>Posted By</th><th>Category</th><th>Status</th><th>Posted</th><th>Delete</th></tr></thead>
+                <thead><tr><th>Job Title</th><th>Company</th><th>Posted By</th><th>Category</th><th>Status</th><th>Posted</th><th>Applicants</th><th>Delete</th></tr></thead>
                 <tbody>
                   {jobs.map(j => (
                     <tr key={j._id}>
@@ -242,7 +242,10 @@ const AdminDashboard = () => {
                       <td><span className={`badge ${j.isActive ? 'badge-green' : 'badge-gray'}`}>{j.isActive ? 'Active' : 'Inactive'}</span></td>
                       <td className={styles.muted}>{new Date(j.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</td>
                       <td>
-                        <button className={`${styles.actionBtn} ${styles.deleteBtn}`} onClick={() => handleDeleteJob(j._id)}>
+                        <Link className={styles.jobLink} to={`/admin/applicants/${j._id}`}>Review ({j.applicationCount || 0})</Link>
+                      </td>
+                      <td>
+                        <button title="Delete job" className={`${styles.actionBtn} ${styles.deleteBtn}`} onClick={() => handleDeleteJob(j._id)}>
                           <FiTrash2 size={14} />
                         </button>
                       </td>

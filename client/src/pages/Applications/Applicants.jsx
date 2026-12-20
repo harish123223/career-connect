@@ -1,3 +1,4 @@
+import { useAuth } from '../../context/AuthContext';
 import ResumeLink from '../../components/ResumeLink';
 // src/pages/Applications/Applicants.jsx
 // Recruiter view of applicants for a specific job
@@ -21,6 +22,8 @@ const STATUS_COLORS = {
 
 const Applicants = () => {
   const { jobId } = useParams();
+  const {isAdmin} = useAuth();
+  const [error,setError] = useState('');
   const [applications, setApplications] = useState([]);
   const [job, setJob] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -31,14 +34,11 @@ const Applicants = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [appsRes, jobRes] = await Promise.all([
-          applicationsAPI.getJobApplications(jobId),
-          jobsAPI.getById(jobId),
-        ]);
-        setApplications(appsRes.data.applications || []);
-        setJob(jobRes.data.job);
+        const {data} = await applicationsAPI.getJobApplications(jobId);
+        setApplications(data.applications || []);
+        setJob(data.job || (await jobsAPI.getById(jobId)).data.job);
       } catch (err) {
-        console.error(err);
+        setError(err.response?.data?.message || 'Unable to load applications.');
       } finally {
         setLoading(false);
       }
@@ -69,7 +69,7 @@ const Applicants = () => {
     <div className={`page-wrapper ${styles.page}`}>
       <div className="container">
         {/* Header */}
-        <Link to="/recruiter/dashboard" className={styles.backBtn}>
+        <Link to={isAdmin ? '/admin/dashboard' : '/recruiter/dashboard'} className={styles.backBtn}>
           <FiArrowLeft /> Back to Dashboard
         </Link>
 
@@ -100,7 +100,7 @@ const Applicants = () => {
           ))}
         </div>
 
-        {filtered.length === 0 ? (
+        {error ? <p role="alert">{error}</p> : filtered.length === 0 ? (
           <div className="empty-state">
             <div style={{ fontSize: 48, marginBottom: 12 }}>👥</div>
             <h3>No applicants {filter !== 'All' ? `with status "${filter}"` : 'yet'}</h3>

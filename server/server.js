@@ -1,5 +1,5 @@
 // server.js
-require('dotenv').config();
+require('dotenv').config({ path: require('node:path').join(__dirname, '.env') });
 const http = require('http');
 const { Server } = require('socket.io');
 const app = require('./app');
@@ -29,6 +29,11 @@ initSocket(io);
 async function startDatabase(delay = 5000) {
   try {
     await connectDB();
+    try {
+      await require('./config/provision')();
+    } catch (err) {
+      console.error('Initial setup failed', err.code || err.name);
+    }
   } catch (error) {
     const reason = error.code || error.cause?.code || error.name;
     console.error('Database startup failed (%s). Retrying in %d seconds.', reason, delay/1000);

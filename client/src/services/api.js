@@ -56,6 +56,7 @@ api.interceptors.response.use(
 
 // ─── Auth API ──────────────────────────────────────────────────────────────
 export const authAPI = {
+  options: () => api.get('/auth/options'),
   // OTP registration flow
   sendOTP: (data) => api.post('/auth/send-otp', data),
   verifyOTP: (data) => api.post('/auth/verify-otp', data),

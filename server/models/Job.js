@@ -78,6 +78,7 @@ const JobSchema = new mongoose.Schema(
       ref: 'User',
       required: true,
     },
+    isSample: { type:Boolean, default:false },
     applicationCount: {
       type: Number,
       default: 0,

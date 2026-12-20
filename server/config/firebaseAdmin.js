@@ -12,6 +12,10 @@ const getAdminApp = () => {
   const existing = getApps();
   if (existing.length > 0) return existing[0];
 
+  // Token verification uses Google's public certificates with a trusted project ID.
+  const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
+  if (projectId) return initializeApp({ projectId });
+
   // ── Option A: Service Account JSON file (recommended for local dev) ──────
   const serviceAccountPath = path.join(__dirname, '..', 'firebase-service-account.json');
 
@@ -57,7 +61,7 @@ const getAdminApp = () => {
 const verifyFirebaseToken = async (idToken) => {
   const app = getAdminApp();
   if (!app) {
-    throw new Error('Firebase Admin is not configured on the server. See server/config/firebaseAdmin.js');
+    throw Object.assign(new Error('Google sign-in unavailable.'), {code:'missing-project'});
   }
   const decoded = await getAuth(app).verifyIdToken(idToken);
   return decoded; // { uid, email, name, picture, ... }

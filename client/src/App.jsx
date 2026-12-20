@@ -99,6 +99,8 @@ const AppRoutes = () => (
           element={<ProtectedRoute allowedRoles={['recruiter']}><Applicants /></ProtectedRoute>} />
 
         {/* ── Admin ── */}
+        <Route path="/admin/applicants/:jobId"
+          element={<ProtectedRoute allowedRoles={['admin']}><Applicants /></ProtectedRoute>} />
         <Route path="/admin/dashboard"
           element={<ProtectedRoute allowedRoles={['admin']}><AdminDashboard /></ProtectedRoute>} />
 

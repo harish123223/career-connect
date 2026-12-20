@@ -76,6 +76,8 @@ const UserSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    sampleOwner: { type:Boolean, default:false },
+    mustChangePassword: { type:Boolean, default:false },
     googleId: {
       type: String,
       default: null,

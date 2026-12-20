@@ -17,6 +17,16 @@ const sendOTP = async (req, res) => {
   try {
     const { name, email, password, role, phone, companyName } = req.body;
 
+    if (process.env.REGISTRATION_VERIFICATION === 'google') {
+      return res.status(400).json({message:'Verify your email with Google on the registration page.'});
+    }
+    if (typeof email !== 'string' || !/^\S+@\S+\.\S+$/.test(email.trim()) ||
+        typeof password !== 'string' || typeof name !== 'string' || !name.trim() || name.length > 100) {
+      return res.status(400).json({message:'Enter a valid name, email address and password.'});
+    }
+    if (email.trim().toLowerCase() === process.env.INITIAL_ADMIN_EMAIL?.toLowerCase()) {
+      return res.status(403).json({message:'This address is reserved.'});
+    }
     // Basic validation
     if (!name || !email || !password) {
       return res.status(400).json({ success: false, message: 'Name, email, and password are required.' });
@@ -29,7 +39,7 @@ const sendOTP = async (req, res) => {
     }
 
     // Check if email already registered
-    const existing = await User.findOne({ email: email.toLowerCase() });
+    const existing = await User.findOne({ email: email.trim().toLowerCase() });
     if (existing) {
       return res.status(400).json({ success: false, message: 'An account with this email already exists.' });
     }
@@ -39,13 +49,13 @@ const sendOTP = async (req, res) => {
     const otp = generateOTP();
 
     // Delete any existing OTP for this email (upsert)
-    await OTP.findOneAndDelete({ email: email.toLowerCase() });
+    await OTP.findOneAndDelete({ email: email.trim().toLowerCase() });
 
     // Store OTP + pending user data
     await OTP.create({
-      email: email.toLowerCase(),
+      email: email.trim().toLowerCase(),
       otp,
-      userData: { name, email: email.toLowerCase(), passwordHash: await require('bcryptjs').hash(password,10), role: role || 'jobseeker', phone, companyName },
+      userData: { name, email: email.trim().toLowerCase(), passwordHash: await require('bcryptjs').hash(password,10), role: role || 'jobseeker', phone, companyName },
     });
 
     // Send OTP email
@@ -77,12 +87,12 @@ const verifyOTPAndRegister = async (req, res) => {
   try {
     const { email, otp } = req.body;
 
-    if (!email || !otp) {
+    if (typeof email !== 'string' || typeof otp !== 'string' || !email || !otp) {
       return res.status(400).json({ success: false, message: 'Email and OTP are required.' });
     }
 
     // Find OTP record
-    const otpRecord = await OTP.findOne({ email: email.toLowerCase() });
+    const otpRecord = await OTP.findOne({ email: email.trim().toLowerCase() });
 
     if (!otpRecord) {
       return res.status(400).json({
@@ -102,6 +112,9 @@ const verifyOTPAndRegister = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid OTP. Please try again.' });
     }
 
+    if (await User.exists({email:otpRecord.email})) {
+      return res.status(409).json({message:'This account already exists. Please sign in.'});
+    }
     // Create the user
     const { userData } = otpRecord;
     const user = new User({
@@ -143,7 +156,7 @@ const resendOTP = async (req, res) => {
   try {
     const { email } = req.body;
 
-    const otpRecord = await OTP.findOne({ email: email.toLowerCase() });
+    const otpRecord = await OTP.findOne({ email: email.trim().toLowerCase() });
     if (!otpRecord) {
       return res.status(400).json({ success: false, message: 'No pending registration found. Please register again.' });
     }
@@ -176,7 +189,7 @@ const login = async (req, res) => {
 
     const { email, password } = req.body;
 
-    const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
+    const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+password');
     if (!user) {
       return res.status(401).json({ success: false, message: 'Invalid email or password.' });
     }
@@ -195,6 +208,19 @@ const login = async (req, res) => {
       return res.status(401).json({ success: false, message: 'Invalid email or password.' });
     }
 
+    if (user.mustChangePassword) {
+      const next = req.body.newPassword;
+      if (!next) return res.json({requiresPasswordChange:true});
+      if (typeof next !== 'string' || next.trim().length < 12 || Buffer.byteLength(next) > 72 ||
+          await user.matchPassword(next)) {
+        return res.status(400).json({message:'Choose a different password of at least 12 characters and at most 72 bytes.'});
+      }
+      const hash = await require('bcryptjs').hash(next, 12);
+      const updated = await User.updateOne({_id:user._id, password:user.password, mustChangePassword:true, isActive:true},
+        {$set:{password:hash,mustChangePassword:false}});
+      if (!updated.modifiedCount) return res.status(409).json({message:'Sign in again with your new password.'});
+      user.mustChangePassword = false;
+    }
     const token = generateToken(user._id);
 
     res.status(200).json({
@@ -219,7 +245,7 @@ const googleAuth = async (req, res) => {
     const { idToken, role } = req.body;
 
     if (role && !['jobseeker','recruiter'].includes(role)) return res.status(400).json({message:'Invalid account type.'});
-    if (!idToken) {
+    if (typeof idToken !== 'string' || !idToken || idToken.length > 16000) {
       return res.status(400).json({ success: false, message: 'Firebase ID token is required.' });
     }
 
@@ -228,10 +254,8 @@ const googleAuth = async (req, res) => {
     try {
       decoded = await verifyFirebaseToken(idToken);
     } catch (verifyErr) {
-      return res.status(401).json({
-        success: false,
-        message: verifyErr.message || 'Invalid or expired Firebase token.',
-      });
+      if (verifyErr.code === 'missing-project') return res.status(503).json({message:'Google sign-in is temporarily unavailable.'});
+      return res.status(401).json({success:false,message:'Google could not verify this sign-in. Please try again.'});
     }
 
     const { uid: googleId, email, name, picture } = decoded;
@@ -240,12 +264,29 @@ const googleAuth = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Could not retrieve email from Google account.' });
     }
 
+    const registration = req.body.registration;
+    if (registration && (typeof registration.email !== 'string' ||
+        registration.email.trim().toLowerCase() !== email.trim().toLowerCase())) {
+      return res.status(400).json({message:'Choose the Google account matching the email you entered.'});
+    }
+    if (registration && (typeof registration.password !== 'string' || registration.password.length < 6 ||
+        Buffer.byteLength(registration.password)>72 || typeof registration.name !== 'string' ||
+        !registration.name.trim() || registration.name.length > 100)) {
+      return res.status(400).json({message:'Check your name and password.'});
+    }
+    if (email.trim().toLowerCase() === process.env.INITIAL_ADMIN_EMAIL?.toLowerCase()) {
+      return res.status(403).json({message:'Use email and password to sign in to this account.'});
+    }
     // Find existing user or create a new one
-    let user = await User.findOne({ email: email.toLowerCase() });
+    let user = await User.findOne({ email: email.trim().toLowerCase() });
     let isNewUser = false;
 
     if (user) {
-      // Existing user — attach googleId / picture if not already set
+      if (user.role === 'admin' || user.sampleOwner || !user.isActive || (user.googleId && user.googleId !== googleId)) {
+        return res.status(403).json({message:'Google sign-in is unavailable for this account.'});
+      }
+      if (registration) return res.status(409).json({message:'An account already exists. Use Sign In instead.'});
+      // Keep the original account role on all returning logins.
       let changed = false;
       if (!user.googleId)      { user.googleId = googleId; changed = true; }
       if (!user.profileImage)  { user.profileImage = picture || ''; changed = true; }
@@ -254,8 +295,11 @@ const googleAuth = async (req, res) => {
       // New user — create account (no password needed for Google users)
       isNewUser = true;
       user = await User.create({
-        name:         name || email.split('@')[0],
-        email:        email.toLowerCase(),
+        name:         registration?.name.trim() || name || email.split('@')[0],
+        ...(registration ? {password:registration.password} : {}),
+        phone:        typeof registration?.phone === 'string' ? registration.phone : '',
+        companyName:  role === 'recruiter' && typeof registration?.companyName === 'string' ? registration.companyName : '',
+        email:        email.trim().toLowerCase(),
         googleId,
         profileImage: picture || '',
         role:         role || 'jobseeker',
@@ -278,7 +322,8 @@ const googleAuth = async (req, res) => {
       user: user.toObject({transform: (_doc,obj)=>{delete obj.password;return obj;}}),
     });
   } catch (error) {
-    console.error('Firebase Google Auth Error:', error);
+    if (error.code === 11000) return res.status(409).json({message:'Account already created. Please sign in.'});
+    console.error('Firebase Google Auth Error:', error.code || error.name);
     res.status(500).json({ success: false, message: 'Google authentication failed. Please try again.' });
   }
 };

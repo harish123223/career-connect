@@ -2,7 +2,7 @@
 const express = require('express');
 const router = express.Router();
 const {
-  getUsers, getUserById, updateUser, deleteUser,
+  getUsers, getUserById, updateUser,
   getNotifications, markNotificationsRead
 } = require('../controllers/userController');
 const { protect } = require('../middleware/authMiddleware');
@@ -16,6 +16,6 @@ router.put('/notifications/read', protect, markNotificationsRead);
 router.get('/', protect, authorize('admin'), getUsers);
 router.get('/:id', protect, getUserById);
 router.put('/:id', protect, authorize('admin'), updateUser);
-router.delete('/:id', protect, authorize('admin'), deleteUser);
+router.delete('/:id', protect, authorize('admin'), require('../controllers/adminController').deleteUser);
 
 module.exports = router;

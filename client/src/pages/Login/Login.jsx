@@ -17,6 +17,9 @@ const Login = () => {
   const from = location.state?.from?.pathname;
 
   const [form, setForm] = useState({ email: '', password: '' });
+  const [changeRequired, setChangeRequired] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [repeat, setRepeat] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
@@ -38,9 +41,16 @@ const Login = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
+    if (changeRequired && (newPassword.trim().length < 12 || newPassword === form.password || newPassword !== repeat)) {
+      return toast.error('Enter a different password of at least 12 characters twice.');
+    }
     setLoading(true);
     try {
-      const { data } = await authAPI.login({...form, email: form.email.trim()});
+      const { data } = await authAPI.login({...form, email: form.email.trim(), ...(changeRequired && {newPassword})});
+      if (data.requiresPasswordChange) {
+        setChangeRequired(true);
+        return;
+      }
       login(data.user, data.token);
       toast.success(`Welcome back, ${data.user.name.split(' ')[0]}!`);
       const dashboardMap = { admin: '/admin/dashboard', recruiter: '/recruiter/dashboard', jobseeker: '/dashboard' };
@@ -88,7 +98,7 @@ const Login = () => {
             <label className="form-label" htmlFor="email">Email address</label>
             <div className={styles.inputWrap}>
               <FiMail className={styles.inputIcon} />
-              <input id="email" name="email" type="email"
+              <input readOnly={changeRequired} id="email" name="email" type="email"
                 className={`form-input ${styles.inputWithIcon} ${errors.email ? styles.inputError : ''}`}
                 placeholder="you@example.com" value={form.email} onChange={handleChange} autoComplete="email" />
             </div>
@@ -99,7 +109,7 @@ const Login = () => {
             <label className="form-label" htmlFor="password">Password</label>
             <div className={styles.inputWrap}>
               <FiLock className={styles.inputIcon} />
-              <input id="password" name="password" type={showPw ? 'text' : 'password'}
+              <input readOnly={changeRequired} id="password" name="password" type={showPw ? 'text' : 'password'}
                 className={`form-input ${styles.inputWithIcon} ${styles.inputWithIconRight} ${errors.password ? styles.inputError : ''}`}
                 placeholder="Enter your password" value={form.password} onChange={handleChange} autoComplete="current-password" />
               <button type="button" className={styles.eyeBtn} onClick={() => setShowPw(!showPw)}>
@@ -109,8 +119,15 @@ const Login = () => {
             {errors.password && <span className="form-error">{errors.password}</span>}
           </div>
 
+          {changeRequired && <>
+            <p role="status">Choose a private password before opening the admin dashboard. Use at least 12 characters.</p>
+            <label className="form-label" htmlFor="new-password">New password</label>
+            <input id="new-password" className="form-input" type="password" autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} />
+            <label className="form-label" htmlFor="repeat-password">Confirm new password</label>
+            <input id="repeat-password" className="form-input" type="password" autoComplete="new-password" value={repeat} onChange={e=>setRepeat(e.target.value)} />
+          </>}
           <button type="submit" className="btn btn-primary btn-full btn-lg" disabled={loading}>
-            {loading ? <><span className={styles.btnSpinner} /> Signing in...</> : 'Sign In'}
+            {loading ? <><span className={styles.btnSpinner} /> Signing in...</> : changeRequired ? 'Save password and sign in' : 'Sign In'}
           </button>
         </form>
 

@@ -146,9 +146,9 @@ const RecruiterDashboard = () => {
                       </td>
                       <td>
                         <div className={styles.actions}>
-                          <Link to={`/jobs/${job._id}`} className={styles.actionBtn} title="View">
+                          {job.isActive && <Link to={`/jobs/${job._id}`} className={styles.actionBtn} title="View">
                             <FiEye size={15} />
-                          </Link>
+                          </Link>}
                           <Link to={`/recruiter/edit-job/${job._id}`} className={styles.actionBtn} title="Edit">
                             <FiEdit2 size={15} />
                           </Link>

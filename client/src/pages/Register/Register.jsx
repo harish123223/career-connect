@@ -1,7 +1,8 @@
 // src/pages/Register/Register.jsx
 // Step 1: Fill form → Step 2: Enter OTP → Account created
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { signInWithGoogle } from '../../config/firebase';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { googleEnabled } from '../../config/network';
@@ -17,6 +18,11 @@ const Register = () => {
   const [params] = useSearchParams();
 
   // 'form' | 'otp'
+  const [method,setMethod] = useState(null);
+  useEffect(() => {
+    authAPI.options().then(({data}) => setMethod(data.registration))
+      .catch(() => setMethod('unavailable'));
+  }, []);
   const [step, setStep] = useState('form');
   const [form, setForm] = useState({
     name: '', email: '', password: '', confirmPassword: '',
@@ -52,6 +58,17 @@ const Register = () => {
     if (!validate()) return;
     setLoading(true);
     try {
+      if (method === 'google') {
+        const {idToken} = await signInWithGoogle();
+        const {data} = await authAPI.googleAuth({idToken, role:form.role, registration:{
+          email:form.email.trim(), name:form.name.trim(), password:form.password,
+          phone:form.phone, companyName:form.companyName
+        }});
+        login(data.user, data.token);
+        toast.success('Account created. You can now sign in with your password.');
+        navigate(data.user.role === 'recruiter' ? '/recruiter/dashboard' : '/dashboard');
+        return;
+      }
       await authAPI.sendOTP({
         name: form.name, email: form.email, password: form.password,
         phone: form.phone, role: form.role,
@@ -60,7 +77,8 @@ const Register = () => {
       toast.success(`OTP sent to ${form.email}! Check your inbox.`);
       setStep('otp');
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to send OTP.');
+      if (['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(err.code)) return;
+      toast.error(err.response?.data?.message || (method === 'google' ? 'Could not verify your Google account. Please allow popups and try again.' : 'Failed to send OTP.'));
     } finally {
       setLoading(false);
     }
@@ -136,20 +154,7 @@ const Register = () => {
         {step === 'form' ? (
           <>
             <h1 className={styles.title}>Create your account</h1>
-            <p className={styles.subtitle}>Join thousands of professionals today</p>
-
-            {/* Google Sign Up */}
-            <GoogleLoginButton
-              role={form.role}
-              onSuccess={(userData, token) => {
-                login(userData, token);
-                toast.success('Account created with Google! 🎉');
-                const dashMap = { recruiter: '/recruiter/dashboard', jobseeker: '/dashboard' };
-                navigate(dashMap[userData.role] || '/');
-              }}
-            />
-
-            {googleEnabled && <div className={styles.divider}><span>or register with email</span></div>}
+            <p className={styles.subtitle}>Choose your role before signing up.</p>
 
             {/* Role Toggle */}
             <div className={styles.roleToggle}>
@@ -157,6 +162,22 @@ const Register = () => {
               <button type="button" className={`${styles.roleBtn} ${form.role === 'recruiter' ? styles.roleBtnActive : ''}`} onClick={() => setForm({ ...form, role: 'recruiter' })}>🏢 Recruiter</button>
             </div>
 
+            {/* Google Sign Up */}
+            <GoogleLoginButton
+              role={form.role}
+              onSuccess={(userData, token) => {
+                login(userData, token);
+                const dashMap = { recruiter: '/recruiter/dashboard', jobseeker: '/dashboard' };
+                navigate(dashMap[userData.role] || '/');
+              }}
+            />
+
+            {googleEnabled && <div className={styles.divider}><span>or set an email and password</span></div>}
+
+            {method === 'google' && googleEnabled && <p className={styles.subtitle}>Enter your Google email below. Verify it once with Google, then sign in with your password.</p>}
+            {!method ? <p role="status">Checking sign-up options…</p> :
+             method === 'unavailable' || (method === 'google' && !googleEnabled) ?
+              <p role="alert">Registration is unavailable. Refresh this page to try again.</p> :
             <form onSubmit={handleSendOTP} className={styles.form} noValidate>
               <div className="form-group">
                 <label className="form-label">Full Name</label>
@@ -216,9 +237,9 @@ const Register = () => {
               </div>
 
               <button type="submit" className="btn btn-primary btn-full btn-lg" disabled={loading}>
-                {loading ? <><span className={styles.btnSpinner} /> Sending OTP...</> : 'Continue →'}
+                {loading ? 'Please wait…' : method === 'google' ? 'Verify with Google and create account' : 'Send verification code'}
               </button>
-            </form>
+            </form>}
 
             <p className={styles.switchText}>Already have an account? <Link to="/login">Sign in</Link></p>
           </>

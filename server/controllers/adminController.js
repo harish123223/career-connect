@@ -160,12 +160,18 @@ const deleteUser = async (req, res) => {
       return res.status(404).json({ success: false, message: 'User not found.' });
     }
 
-    if (user.role === 'admin') {
-      return res.status(403).json({ success: false, message: 'Cannot delete admin accounts.' });
+    if (user.role === 'admin' || user.sampleOwner) {
+      return res.status(403).json({ success: false, message: 'This account is protected.' });
     }
 
     // Remove all associated data
-    await Application.deleteMany({ userId: user._id });
+    const applied = await Application.distinct('jobId', {userId:user._id});
+    await Application.deleteMany({$or:[{userId:user._id},{recruiterId:user._id}]});
+    for (const jobId of applied) {
+      await Job.updateOne({_id:jobId},{$set:{applicationCount:await Application.countDocuments({jobId})}});
+    }
+    await require('mongoose').model('Resume').deleteMany({owner:user._id});
+    await require('../models/Message').deleteMany({$or:[{sender:user._id},{receiver:user._id}]});
     await Job.deleteMany({ createdBy: user._id });
     await Notification.deleteMany({ userId: user._id });
     await user.deleteOne();
@@ -207,6 +213,7 @@ const toggleUserStatus = async (req, res) => {
       return res.status(404).json({ success: false, message: 'User not found.' });
     }
 
+    if (user.role === 'admin' || user.sampleOwner) return res.status(403).json({message:'This account is protected.'});
     user.isActive = !user.isActive;
     await user.save();
 
